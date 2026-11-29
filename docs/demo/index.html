@@ -25,6 +25,9 @@
             }
             /* rectangles standing in for images */
             .card {
+                /* without these, aspect-ratio + stretch widens the columns */
+                align-self: start;
+                min-width: 0;
                 aspect-ratio: 4 / 3;
                 border-radius: 12px;
                 display: flex;
@@ -114,7 +117,7 @@
                 // anchored to the end if we were there. Never go out of bounds.
                 y = atEnd ? -limit : Math.max(-limit, Math.min(0, y))
                 atEnd = limit > 0 && y === -limit
-                content.style.transform = `translateY(${y}px)`
+                content.style.transform = `translate3d(0, ${y}px, 0)`
                 hud.textContent = `${info}\ny: ${y.toFixed(1)}`
             }
 

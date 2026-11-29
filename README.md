@@ -29,7 +29,7 @@ import VirtualScroll from 'virtual-scroll' // or { VirtualScroll }
 
 const scroller = new VirtualScroll()
 const off = scroller.on((event) => {
-    wrapper.style.transform = `translateY(${event.y}px)`
+    wrapper.style.transform = `translate3d(0, ${event.y}px, 0)`
 })
 
 // later
@@ -84,7 +84,7 @@ Invalid numeric options throw a `TypeError`.
 }
 ```
 
-Deltas follow the "content moves" convention: wheeling **down** gives a **negative** `deltaY`, so `translateY(${y}px)` scrolls the way users expect.
+Deltas follow the "content moves" convention: wheeling **down** gives a **negative** `deltaY`, so `translate3d(0, ${y}px, 0)` scrolls the way users expect.
 
 ## Smooth scrolling
 
