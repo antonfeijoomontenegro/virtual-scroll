@@ -244,3 +244,21 @@ Agrupar aquí solo lo que no se pueda hacer sin romper:
 2. Fase 0 completa.
 3. Confirmar con tests los hallazgos marcados ⚠ (B1 primero: si se confirma, es el bug más impactante).
 4. Fase 1 en el orden 1.1 → 1.2 → 1.3 → 1.4 → resto.
+
+---
+
+## 8. Estado de ejecución (2026-11-29)
+
+Rama `modernize`, un commit por fase. Versión `3.0.0-rc.0` (no publicada).
+
+**Desviaciones respecto al plan**
+
+- **Tests de navegador (Playwright):** no se añadieron; toda la suite corre en happy-dom (33 tests). Consecuencia: **B1 (eventos duplicados `wheel`+`mousewheel`) no se pudo reproducir en un navegador real**; se corrigió por construcción (solo se registra `wheel`) y se verifica que no se registre `mousewheel`. Conviene una pasada manual con `docs/demo` en Chrome/Safari/Firefox, y con touch real para `preventTouch`.
+- **Pointer Events:** se mantuvieron Touch Events (con seguimiento por `identifier`, `touchend`, `touchcancel`) para no alterar la interacción con `touch-action`. Queda como mejora futura.
+- **Home/End:** no implementados (la semántica de "ir al extremo" no tiene sentido sin conocer la altura del contenido). PageUp/PageDown sí.
+- **Inercia táctil (4.6) y batching con rAF (2.9):** no implementados; opcionales.
+- **Normalización de rueda (1.9):** se introdujo tras `normalizeWheel` en la Fase 1 y pasó a ser el único comportamiento en la 3.0.
+- **Presupuesto de tamaño:** 2 KB gz (build IIFE actual ≈ 1.8 KB) en lugar de 1.5 KB.
+- **Teclado en `el` (B6):** opt-in mediante `keyboardTarget`, no cambia el default (document).
+- **Changesets/release-please:** se dejó un `CHANGELOG.md` manual y workflow de release por tag.
+- **Pendiente de decisión humana:** publicar (`npm publish --tag next`), coordinar con locomotive-scroll/smooth-scrolling, confirmar el repositorio upstream, y eliminar `docs/plan-de-desarrollo.md` o archivarlo.

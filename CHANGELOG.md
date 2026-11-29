@@ -1,0 +1,28 @@
+# Changelog
+
+## 3.0.0-rc.0
+
+See [docs/migracion-v3.md](docs/migracion-v3.md) for the full migration guide.
+
+### Breaking
+
+- Rewritten in TypeScript; builds are ESM, CJS and IIFE (`dist/`). `lib/` is no longer versioned.
+- Removed `firefoxMultiplier`, `unpreventTouchClass`, `wheelDelta`/`mousewheel` handling, `keyCode`, IE/MSPointer code and User-Agent sniffing.
+- CJS `require('virtual-scroll')` returns `{ default, VirtualScroll }`.
+- PageUp/PageDown scroll by default (`useExtendedKeys`).
+- Internals are `#private`.
+
+### Fixed
+
+- Wheel events could fire twice (`wheel` + `mousewheel`).
+- Touch: `touchmove` without `touchstart` produced jumps; no `touchend`/`touchcancel`; multitouch glitches.
+- Keyboard scrolled while typing in inputs/textareas and with modifier keys.
+- `preventTouch` was ignored on passive-by-default targets.
+- Pinch-zoom (`ctrl + wheel`) produced scroll.
+- `destroy()`/`off()` could unbind twice and clobber state; options object was mutated.
+- Importing/instantiating in SSR threw.
+
+### Added
+
+- Type definitions, named export, `type`/`target` in events, `reset()`, `signal`, `on()` returns an unsubscribe function, `lineHeight`, `pageOffset`, `keyboardTarget`, `ignoreKeyboardTargets`, `ignoreCtrlWheel`, `shouldPreventTouch`.
+- Zero runtime dependencies.

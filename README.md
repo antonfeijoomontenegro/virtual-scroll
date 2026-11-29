@@ -1,70 +1,105 @@
-virtual-scroll
-=====
+# virtual-scroll
 
-A **2kb gzipped** low-level library to create custom scrollers with touch and keyboard support.
-This is heavily inspired by Bartek Drozdz VirtualScroll util. See his [article](http://www.everyday3d.com/blog/index.php/2014/08/18/smooth-scrolling-with-virtualscroll/) for reference.
+A tiny (~1.8 kB gzipped), dependency-free, low-level library to build custom scrollers. It turns wheel, touch and keyboard input into normalized scroll events; **you** decide what to do with them (CSS transforms, WebGL, canvas…).
 
-### Features
-- Can create multiple instances with different elements as targets
-- Let you do the actual scrolling logic: use CSS Transforms, WebGL animation or anything you like
-- Native arrow keys support and shift/space support mimicking default browser behaviour
+Inspired by Bartek Drozdz's [VirtualScroll](http://www.everyday3d.com/blog/index.php/2014/08/18/smooth-scrolling-with-virtualscroll/). For higher-level libraries see [locomotive-scroll](https://github.com/locomotivemtl/locomotive-scroll).
 
-For high-level libraries based off **virtual-scroll**, check [locomotive-scroll](https://github.com/locomotivemtl/locomotive-scroll) or [smooth-scrolling](https://github.com/baptistebriel/smooth-scrolling).
+- TypeScript types included, ESM + CJS + `<script>` builds
+- Safe to import and instantiate during SSR
+- Several instances on different elements
+- Arrow keys, Space/Shift+Space and PageUp/PageDown, ignored inside form fields
 
-### Installation
+> Upgrading from 2.x? Read the [migration guide](docs/migracion-v3.md).
+
+## Install
+
+```sh
+npm i virtual-scroll
 ```
-npm i virtual-scroll -S
+
+```html
+<script src="https://unpkg.com/virtual-scroll"></script>
+<!-- exposes window.VirtualScroll -->
 ```
 
-### Usage & API
-#### Constructor
-- `new VirtualScroll(options)`
-  - `el`: the target element for mobile touch events. *Defaults to window.*
-  - `mouseMultiplier`: General multiplier for all mousewheel (including Firefox). *Default to 1.*
-  - `touchMultiplier`: Mutiply the touch action by this modifier to make scroll faster than finger movement. *Defaults to 2.*
-  - `firefoxMultiplier`: Firefox on Windows needs a boost, since scrolling is very slow. *Defaults to 15.*
-  - `keyStep`: How many pixels to move with each key press. *Defaults to 120.*
-  - `preventTouch`: If true, automatically call `e.preventDefault` on touchMove. *Defaults to false.*
-  - `unpreventTouchClass`: Elements with this class won't `preventDefault` on touchMove. For instance, useful for a scrolling text inside a VirtualScroll-controled element. *Defaults to `vs-touchmove-allowed`*.
-  - `passive`: if used, will use [passive events declaration](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener#Improving_scrolling_performance_with_passive_listeners) for the wheel and touch listeners. Can be true or false. *Defaults to undefined.*
-  - `useKeyboard`: if true, allows to use arrows to navigate, and space to jump from one screen. *Defaults to true*
-  - `useTouch`: if true, uses touch events to simulate scrolling. *Defaults to true*
+## Usage
 
-#### Methods
-- `instance.on(callback, context)`
-Listen to the scroll event using the specified callback and optional context.
-
-- `instance.off(callback, context)`
-Remove the listener.
-
-- `instance.destroy()`
-Remove all events and unbind the DOM listeners.
-
-Events note:
-Each instance will listen only once to any DOM listener. These listener are enabled/disabled automatically. However, it's a good practice to always call `destroy()` on your VirtualScroll instance, especially if you are working with a SPA.
-
-#### Event
-When a scroll event happens, all the listeners attached with *instance.on(callback, context)* will get triggered with the following event:
 ```js
+import VirtualScroll from 'virtual-scroll' // or { VirtualScroll }
+
+const scroller = new VirtualScroll()
+const off = scroller.on((event) => {
+    wrapper.style.transform = `translateY(${event.y}px)`
+})
+
+// later
+off() // or scroller.off(cb) / scroller.destroy()
+```
+
+A live demo lives in [`docs/demo`](docs/demo/index.html) (run `npm run build` first).
+
+## Options
+
+| Option                  | Default                                     | Description                                                                                              |
+| ----------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `el`                    | `window`                                    | Element that receives wheel/touch events.                                                                |
+| `mouseMultiplier`       | `1`                                         | Multiplier for wheel deltas.                                                                             |
+| `touchMultiplier`       | `2`                                         | Multiplier for touch deltas.                                                                             |
+| `lineHeight`            | `15`                                        | Pixels per line for wheel events with `deltaMode: 1` (mouse wheels on Firefox). Pages use `innerHeight`. |
+| `ignoreCtrlWheel`       | `true`                                      | Ignore `ctrl + wheel` (trackpad pinch-zoom).                                                             |
+| `keyStep`               | `120`                                       | Pixels per arrow key press.                                                                              |
+| `pageOffset`            | `40`                                        | Subtracted from `innerHeight` for Space/PageUp/PageDown.                                                 |
+| `useKeyboard`           | `true`                                      | Listen to the keyboard.                                                                                  |
+| `useExtendedKeys`       | `true`                                      | Also react to PageUp/PageDown.                                                                           |
+| `keyboardTarget`        | `document`                                  | Where `keydown` is listened to (an element needs `tabindex` to receive keys).                            |
+| `ignoreKeyboardTargets` | inputs, textareas, selects, contenteditable | CSS selector of targets whose key presses are ignored.                                                   |
+| `useTouch`              | `true`                                      | Listen to touch events.                                                                                  |
+| `preventTouch`          | `false`                                     | Call `preventDefault()` on `touchmove` (listeners become non-passive unless `passive` is set).           |
+| `shouldPreventTouch`    | skips `.vs-touchmove-allowed` targets       | `(event) => boolean` deciding whether a touchmove is prevented.                                          |
+| `passive`               | `undefined`                                 | Passive flag for wheel/touch listeners.                                                                  |
+| `signal`                | `undefined`                                 | `AbortSignal`; aborting destroys the instance.                                                           |
+
+Invalid numeric options throw a `TypeError`.
+
+## API
+
+- `on(callback, context?)` → subscribes and returns an unsubscribe function. DOM listeners are attached with the first subscription.
+- `off(callback, context?)` → removes a subscription. DOM listeners are removed with the last one.
+- `reset(x = 0, y = 0)` → resets the accumulated `x`/`y`.
+- `destroy()` → removes every subscription and DOM listener. Always call it in SPAs.
+
+### Event
+
+```ts
 {
-	x, // total distance scrolled on the x axis
-	y, // total distance scrolled on the y axis
-	deltaX, // distance scrolled since the last event on the x axis
-	deltaY, // distance scrolled since the last event on the y axis
-	originalEvent // the native event triggered by the pointer device or keyboard
+    x: number // accumulated distance on x
+    y: number // accumulated distance on y
+    deltaX: number // distance since last event
+    deltaY: number
+    type: 'wheel' | 'touch' | 'key'
+    target: EventTarget | null
+    originalEvent: WheelEvent | TouchEvent | KeyboardEvent
 }
 ```
 
-### Example
-```js
-import VirtualScroll from 'virtual-scroll'
+Deltas follow the "content moves" convention: wheeling **down** gives a **negative** `deltaY`, so `translateY(${y}px)` scrolls the way users expect.
 
-const scroller = new VirtualScroll()
-scroller.on(event => {
-	wrapper.style.transform = `translateY(${event.y}px)`
-})
+## Accessibility
 
+Replacing native scrolling removes browser features such as find-in-page, scrolling by assistive tech and anchor navigation. Keep keyboard support enabled, respect `prefers-reduced-motion` in any smoothing you add, and prefer native scrolling when you don't need the effect.
+
+## Development
+
+```sh
+npm ci
+npm test          # vitest (happy-dom)
+npm run lint && npm run typecheck
+npm run build     # tsup -> dist/
+npm run size && npm run smoke
 ```
 
-### License
-MIT.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/plan-de-desarrollo.md](docs/plan-de-desarrollo.md).
+
+## License
+
+MIT
