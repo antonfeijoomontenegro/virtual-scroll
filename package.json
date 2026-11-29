@@ -10,7 +10,8 @@
         "typecheck": "tsc -p tsconfig.json",
         "build": "tsup",
         "size": "node scripts/size.mjs",
-        "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build"
+        "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build",
+        "smoke": "node scripts/smoke.mjs"
     },
     "repository": {
         "type": "git",
@@ -63,7 +64,7 @@
                 "default": "./dist/index.cjs"
             }
         },
-        "./lib/virtualscroll.js": "./dist/index.cjs",
+        "./lib/virtualscroll.js": "./dist/legacy.cjs",
         "./package.json": "./package.json"
     }
 }

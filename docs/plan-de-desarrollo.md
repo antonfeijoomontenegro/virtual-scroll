@@ -26,54 +26,54 @@ Referencias a `src/index.js` salvo que se indique otra cosa. Los marcados con �
 
 ### 1.1 Bugs y comportamiento incorrecto
 
-| ID | Hallazgo | Detalle |
-|----|----------|---------|
-| B1 ⚠ | Eventos duplicados de rueda | `_bind` registra `wheel` **y** `mousewheel` si ambos existen (`support.hasWheelEvent` / `hasMouseWheelEvent`). Chrome y Safari soportan los dos y disparan ambos por cada gesto, así que cada paso de rueda podría emitir dos eventos. Debe ser `wheel` con fallback a `mousewheel` solo si no existe `wheel`. |
-| B2 | `NaN` en touch | `_onTouchMove` usa `#touchStart.x/y` (inicializados a `null`). Si llega un `touchmove` sin `touchstart` previo (listener añadido durante un gesto, o `useTouch` activado tarde), `evt.deltaX` es `NaN` y `x`/`y` quedan **permanentemente en NaN**. |
-| B3 | Teclado dispara dentro de campos editables | `_onKeyDown` no comprueba `e.target`. Escribir un espacio o mover el cursor con flechas en `<input>`, `<textarea>`, `[contenteditable]`, `<select>` o un `<button>` emite scroll. Además se ignoran `ctrl/alt/meta` (Ctrl+flecha, Cmd+flecha, etc.). |
-| B4 | Flechas izquierda/derecha mueven el eje Y | `LEFT`→`deltaY = +keyStep`, `RIGHT`→`deltaY = -keyStep`. Probablemente intencional (scroll horizontal mapeado a vertical) pero no está documentado y no es configurable. |
-| B5 | `windowHeight - 40` hardcodeado | Salto de Space/PageDown con un `40` mágico. Sin `PageUp/PageDown/Home/End`. |
-| B6 | `keydown` siempre en `document` | La opción `el` se ignora para teclado; con varias instancias en distintos `el`, todas reaccionan a cualquier tecla. |
-| B7 | `preventTouch` puede no funcionar | En Chrome/Safari modernos `touchstart`/`touchmove` en `window`/`document`/`body` son **passive por defecto**. Con `preventTouch: true` y sin `passive: false` explícito, `preventDefault()` se ignora y se lanza un warning en consola. El default de `passive` debería derivarse de `preventTouch`. |
-| B8 | Cálculo de delta de rueda inconsistente | `e.wheelDeltaX \|\| e.deltaX * -1`: `wheelDelta` está deprecado y su magnitud difiere entre navegadores (±120 por notch en Chrome/Safari vs. `deltaY` en píxeles/líneas). Solo se compensa `deltaMode === 1` en Firefox; `deltaMode === 2` (páginas) no se trata. Si `wheelDeltaY` es `0` legítimo, cae a `deltaY * -1` (mezcla de unidades). |
-| B9 | Gesto de pinch-zoom en trackpad | Chrome/Edge emiten `wheel` con `ctrlKey: true` para pinch-zoom; se convierte en scroll. Debería ignorarse (o exponerse con flag). |
-| B10 | `_unbind` sin guarda | `off()` y `destroy()` llaman a `_unbind()` aunque no se haya hecho `_bind()`. En el ramo MSPointer, `#bodyTouchAction` es `null` → `document.body.style.msTouchAction = null`, pisando el valor original. Llamar `destroy()` dos veces repite el problema. |
-| B11 | `_unbind` ignora `useTouch` | Quita listeners aunque no se hayan añadido (inofensivo, pero revela falta de un registro único de listeners). |
-| B12 | `delete options.el` | Muta el objeto `options` del usuario: reutilizarlo para una segunda instancia pierde `el`. |
-| B13 | Eventos `touchend`/`touchcancel` no manejados | No hay reseteo del gesto, ni soporte de multitouch (se toma siempre `targetTouches[0]`; al levantar un dedo el delta del siguiente `touchmove` puede dar un salto). |
-| B14 | `x`/`y` acumulados sin reset | No hay forma de reiniciar `x`, `y` (p. ej. al cambiar de ruta en una SPA sin destruir la instancia). |
-| B15 | Estado compartido mutable | `#event` se reutiliza; `_notify` copia, pero `deltaX/deltaY` de la última interacción persisten entre eventos de distinto tipo (p. ej. tras `_onMouseWheel`). |
-| B16 | `on`/`off` dependen de internals de `tiny-emitter` | Se lee `this.#emitter.e` (propiedad interna, no documentada) para saber cuándo hacer bind/unbind. Frágil ante actualizaciones. Además `off()` evalúa `events[EVT_ID]` sin comprobar que `events` existe. |
-| B17 | Sniffing de User-Agent | `navigator.userAgent.indexOf('Firefox')` para multiplicar por 15 si `deltaMode === 1`. `deltaMode` ya describe la unidad; el multiplicador debería aplicarse a **cualquier** `deltaMode === 1`, sin mirar el navegador. |
-| B18 | Compatibilidad SSR rota | El commit `d340f55` movió `getSupport` a función, pero el constructor aún hace `this.#el = window`. `new VirtualScroll()` en Node/SSR lanza `ReferenceError`. |
+| ID   | Hallazgo                                           | Detalle                                                                                                                                                                                                                                                                                                                                       |
+| ---- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1 ⚠ | Eventos duplicados de rueda                        | `_bind` registra `wheel` **y** `mousewheel` si ambos existen (`support.hasWheelEvent` / `hasMouseWheelEvent`). Chrome y Safari soportan los dos y disparan ambos por cada gesto, así que cada paso de rueda podría emitir dos eventos. Debe ser `wheel` con fallback a `mousewheel` solo si no existe `wheel`.                                |
+| B2   | `NaN` en touch                                     | `_onTouchMove` usa `#touchStart.x/y` (inicializados a `null`). Si llega un `touchmove` sin `touchstart` previo (listener añadido durante un gesto, o `useTouch` activado tarde), `evt.deltaX` es `NaN` y `x`/`y` quedan **permanentemente en NaN**.                                                                                           |
+| B3   | Teclado dispara dentro de campos editables         | `_onKeyDown` no comprueba `e.target`. Escribir un espacio o mover el cursor con flechas en `<input>`, `<textarea>`, `[contenteditable]`, `<select>` o un `<button>` emite scroll. Además se ignoran `ctrl/alt/meta` (Ctrl+flecha, Cmd+flecha, etc.).                                                                                          |
+| B4   | Flechas izquierda/derecha mueven el eje Y          | `LEFT`→`deltaY = +keyStep`, `RIGHT`→`deltaY = -keyStep`. Probablemente intencional (scroll horizontal mapeado a vertical) pero no está documentado y no es configurable.                                                                                                                                                                      |
+| B5   | `windowHeight - 40` hardcodeado                    | Salto de Space/PageDown con un `40` mágico. Sin `PageUp/PageDown/Home/End`.                                                                                                                                                                                                                                                                   |
+| B6   | `keydown` siempre en `document`                    | La opción `el` se ignora para teclado; con varias instancias en distintos `el`, todas reaccionan a cualquier tecla.                                                                                                                                                                                                                           |
+| B7   | `preventTouch` puede no funcionar                  | En Chrome/Safari modernos `touchstart`/`touchmove` en `window`/`document`/`body` son **passive por defecto**. Con `preventTouch: true` y sin `passive: false` explícito, `preventDefault()` se ignora y se lanza un warning en consola. El default de `passive` debería derivarse de `preventTouch`.                                          |
+| B8   | Cálculo de delta de rueda inconsistente            | `e.wheelDeltaX \|\| e.deltaX * -1`: `wheelDelta` está deprecado y su magnitud difiere entre navegadores (±120 por notch en Chrome/Safari vs. `deltaY` en píxeles/líneas). Solo se compensa `deltaMode === 1` en Firefox; `deltaMode === 2` (páginas) no se trata. Si `wheelDeltaY` es `0` legítimo, cae a `deltaY * -1` (mezcla de unidades). |
+| B9   | Gesto de pinch-zoom en trackpad                    | Chrome/Edge emiten `wheel` con `ctrlKey: true` para pinch-zoom; se convierte en scroll. Debería ignorarse (o exponerse con flag).                                                                                                                                                                                                             |
+| B10  | `_unbind` sin guarda                               | `off()` y `destroy()` llaman a `_unbind()` aunque no se haya hecho `_bind()`. En el ramo MSPointer, `#bodyTouchAction` es `null` → `document.body.style.msTouchAction = null`, pisando el valor original. Llamar `destroy()` dos veces repite el problema.                                                                                    |
+| B11  | `_unbind` ignora `useTouch`                        | Quita listeners aunque no se hayan añadido (inofensivo, pero revela falta de un registro único de listeners).                                                                                                                                                                                                                                 |
+| B12  | `delete options.el`                                | Muta el objeto `options` del usuario: reutilizarlo para una segunda instancia pierde `el`.                                                                                                                                                                                                                                                    |
+| B13  | Eventos `touchend`/`touchcancel` no manejados      | No hay reseteo del gesto, ni soporte de multitouch (se toma siempre `targetTouches[0]`; al levantar un dedo el delta del siguiente `touchmove` puede dar un salto).                                                                                                                                                                           |
+| B14  | `x`/`y` acumulados sin reset                       | No hay forma de reiniciar `x`, `y` (p. ej. al cambiar de ruta en una SPA sin destruir la instancia).                                                                                                                                                                                                                                          |
+| B15  | Estado compartido mutable                          | `#event` se reutiliza; `_notify` copia, pero `deltaX/deltaY` de la última interacción persisten entre eventos de distinto tipo (p. ej. tras `_onMouseWheel`).                                                                                                                                                                                 |
+| B16  | `on`/`off` dependen de internals de `tiny-emitter` | Se lee `this.#emitter.e` (propiedad interna, no documentada) para saber cuándo hacer bind/unbind. Frágil ante actualizaciones. Además `off()` evalúa `events[EVT_ID]` sin comprobar que `events` existe.                                                                                                                                      |
+| B17  | Sniffing de User-Agent                             | `navigator.userAgent.indexOf('Firefox')` para multiplicar por 15 si `deltaMode === 1`. `deltaMode` ya describe la unidad; el multiplicador debería aplicarse a **cualquier** `deltaMode === 1`, sin mirar el navegador.                                                                                                                       |
+| B18  | Compatibilidad SSR rota                            | El commit `d340f55` movió `getSupport` a función, pero el constructor aún hace `this.#el = window`. `new VirtualScroll()` en Node/SSR lanza `ReferenceError`.                                                                                                                                                                                 |
 
 ### 1.2 Código obsoleto / deuda técnica
 
-| ID | Hallazgo |
-|----|----------|
-| D1 | Soporte de IE/Edge legacy: `MSPointerDown/Move`, `msTouchAction`, `msMaxTouchPoints`, `msPointerEnabled`, `mousewheel`. Código muerto en cualquier navegador soportado hoy. |
-| D2 | `keyCode` deprecado → `e.key` / `e.code`. |
-| D3 | `var` mezclado con `class` y campos privados `#`; `Object.assign` ok. Sin linter ni formateador. |
-| D4 | Métodos "privados" con prefijo `_` (`_notify`, `_bind`, `_onWheel`…) son públicos de hecho, y `listenerOptions` es una propiedad pública que los tests usan. No hay API pública explícita ni contrato de lo que es estable. |
-| D5 | `on()` no devuelve nada (no hay función de desuscripción) y `off()` exige conservar la referencia exacta. |
-| D6 | Separación `support.js`/`keycodes.js` mínima: `keycodes.js` desaparece al pasar a `e.key`. |
-| D7 | `tiny-emitter` es CJS con `export default` interop; está **empaquetado** (`--external none`) y a la vez declarado como `dependency` (el usuario lo instala sin usarlo). |
-| D8 | `README` dice "2kb gzipped": hay que verificarlo; `lib/virtualscroll.js` mide ~5.2 KB minificado. |
-| D9 | Los `touchstart`/`keydown` usan `pageX/pageY` (afectado por scroll de la página) en lugar de `clientX/clientY`. |
+| ID  | Hallazgo                                                                                                                                                                                                                    |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Soporte de IE/Edge legacy: `MSPointerDown/Move`, `msTouchAction`, `msMaxTouchPoints`, `msPointerEnabled`, `mousewheel`. Código muerto en cualquier navegador soportado hoy.                                                 |
+| D2  | `keyCode` deprecado → `e.key` / `e.code`.                                                                                                                                                                                   |
+| D3  | `var` mezclado con `class` y campos privados `#`; `Object.assign` ok. Sin linter ni formateador.                                                                                                                            |
+| D4  | Métodos "privados" con prefijo `_` (`_notify`, `_bind`, `_onWheel`…) son públicos de hecho, y `listenerOptions` es una propiedad pública que los tests usan. No hay API pública explícita ni contrato de lo que es estable. |
+| D5  | `on()` no devuelve nada (no hay función de desuscripción) y `off()` exige conservar la referencia exacta.                                                                                                                   |
+| D6  | Separación `support.js`/`keycodes.js` mínima: `keycodes.js` desaparece al pasar a `e.key`.                                                                                                                                  |
+| D7  | `tiny-emitter` es CJS con `export default` interop; está **empaquetado** (`--external none`) y a la vez declarado como `dependency` (el usuario lo instala sin usarlo).                                                     |
+| D8  | `README` dice "2kb gzipped": hay que verificarlo; `lib/virtualscroll.js` mide ~5.2 KB minificado.                                                                                                                           |
+| D9  | Los `touchstart`/`keydown` usan `pageX/pageY` (afectado por scroll de la página) en lugar de `clientX/clientY`.                                                                                                             |
 
 ### 1.3 Tooling, tests y empaquetado
 
-| ID | Hallazgo |
-|----|----------|
-| T1 | `test/index.js` hace `require('../')` → carga `lib/virtualscroll.js` (el build), no `src/`. Para probar un cambio hay que reconstruir antes. |
-| T2 | Tests solo comprueban "se disparó un evento"; **no verifican valores** de `deltaX/Y`, `x/y`, multiplicadores, `preventTouch`, `useKeyboard:false`, `useTouch:false`, ni touch alguno. |
-| T3 | Los tests simulan teclado con `initKeyboardEvent`/`initKeyEvent` (APIs deprecadas) y `tiny-trigger` (sin mantenimiento). |
-| T4 | Runner `browserify | smokestack | faucet` requiere un navegador real/Electron; es lento, frágil y no corre en CI. Test final llama a `window.close()`. |
-| T5 | Dependencias de desarrollo con 8+ años (browserify 14, budo 9, tape 4, microbundle 0.13) → vulnerabilidades conocidas en el árbol, node moderno incompatible en algunos casos. |
-| T6 | Solo se genera UMD; sin build ESM/CJS separados, sin campo `module`, `exports`, `types`, `sideEffects`, `files`, `engines`. Los bundlers modernos no pueden hacer tree-shaking ni resolver tipos. |
-| T7 | `lib/` está versionado en git (los commits "Build file" ensucian el historial). |
-| T8 | Sin TypeScript types (`.d.ts`), sin CI, sin CHANGELOG, sin lint, sin `.editorconfig`/prettier, sin `.npmignore`/`files`. `.gitignore` mínimo. |
-| T9 | Sin demo ni documentación de ejemplos reales (solo 6 líneas en el README). |
+| ID  | Hallazgo                                                                                                                                                                                          |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T1  | `test/index.js` hace `require('../')` → carga `lib/virtualscroll.js` (el build), no `src/`. Para probar un cambio hay que reconstruir antes.                                                      |
+| T2  | Tests solo comprueban "se disparó un evento"; **no verifican valores** de `deltaX/Y`, `x/y`, multiplicadores, `preventTouch`, `useKeyboard:false`, `useTouch:false`, ni touch alguno.             |
+| T3  | Los tests simulan teclado con `initKeyboardEvent`/`initKeyEvent` (APIs deprecadas) y `tiny-trigger` (sin mantenimiento).                                                                          |
+| T4  | Runner `browserify                                                                                                                                                                                | smokestack | faucet`requiere un navegador real/Electron; es lento, frágil y no corre en CI. Test final llama a`window.close()`. |
+| T5  | Dependencias de desarrollo con 8+ años (browserify 14, budo 9, tape 4, microbundle 0.13) → vulnerabilidades conocidas en el árbol, node moderno incompatible en algunos casos.                    |
+| T6  | Solo se genera UMD; sin build ESM/CJS separados, sin campo `module`, `exports`, `types`, `sideEffects`, `files`, `engines`. Los bundlers modernos no pueden hacer tree-shaking ni resolver tipos. |
+| T7  | `lib/` está versionado en git (los commits "Build file" ensucian el historial).                                                                                                                   |
+| T8  | Sin TypeScript types (`.d.ts`), sin CI, sin CHANGELOG, sin lint, sin `.editorconfig`/prettier, sin `.npmignore`/`files`. `.gitignore` mínimo.                                                     |
+| T9  | Sin demo ni documentación de ejemplos reales (solo 6 líneas en el README).                                                                                                                        |
 
 ---
 
@@ -102,13 +102,13 @@ Objetivo: poder cambiar código con confianza. **Sin cambios de comportamiento.*
 - [ ] **0.2 (P0, M)** Migrar tooling de tests: Vitest + Playwright (Chromium, Firefox, WebKit) para tests de navegador, o happy-dom para unitarios. Quitar `browserify`, `smokestack`, `faucet`, `budo`, `tape`, `tiny-trigger`. Scripts: `test`, `test:browser`, `test:watch`.
 - [ ] **0.3 (P0, M)** Hacer que los tests importen **`src/`**, no `lib/` (T1).
 - [ ] **0.4 (P0, L)** **Tests de caracterización** del comportamiento actual (incluidos los bugs, marcados con `it.fails`/`todo` cuando se confirmen):
-  - Rueda: `deltaY` para `wheel` con `deltaMode` 0/1/2, con y sin `wheelDelta`; multiplicadores; Firefox.
-  - Rueda: un único evento emitido por gesto (confirma/descarta **B1**).
-  - Touch: start→move→move produce deltas y `x/y` acumulados correctos (con `touchMultiplier`); move sin start (**B2**).
-  - Teclado: flechas, Space, Shift+Space; `useKeyboard:false`; target `input` (**B3**).
-  - `el` personalizado: solo reacciona a eventos de ese elemento.
-  - `on/off/destroy`: bind/unbind una sola vez, `off` dentro de callback, `destroy` doble (**B10**), reuso de `options` (**B12**), re-`on` tras `destroy`.
-  - `passive` y `preventTouch` (**B7**), `unpreventTouchClass`.
+    - Rueda: `deltaY` para `wheel` con `deltaMode` 0/1/2, con y sin `wheelDelta`; multiplicadores; Firefox.
+    - Rueda: un único evento emitido por gesto (confirma/descarta **B1**).
+    - Touch: start→move→move produce deltas y `x/y` acumulados correctos (con `touchMultiplier`); move sin start (**B2**).
+    - Teclado: flechas, Space, Shift+Space; `useKeyboard:false`; target `input` (**B3**).
+    - `el` personalizado: solo reacciona a eventos de ese elemento.
+    - `on/off/destroy`: bind/unbind una sola vez, `off` dentro de callback, `destroy` doble (**B10**), reuso de `options` (**B12**), re-`on` tras `destroy`.
+    - `passive` y `preventTouch` (**B7**), `unpreventTouchClass`.
 - [ ] **0.5 (P1, S)** Usar utilidades de eventos modernas en tests: `new WheelEvent`, `new KeyboardEvent`, `new TouchEvent`/`Touch` (en Playwright, `dispatchEvent` o `page.mouse.wheel`, `touchscreen.tap`).
 - [ ] **0.6 (P1, S)** ESLint (flat config) + Prettier + `.editorconfig`. Un único commit de formateo aparte.
 - [ ] **0.7 (P1, S)** CI en GitHub Actions: lint + test (matriz de 3 navegadores) + build + `npm pack --dry-run`. Ver Fase 5.
@@ -202,41 +202,41 @@ Agrupar aquí solo lo que no se pueda hacer sin romper:
 
 ## 4. Matriz de pruebas objetivo
 
-| Área | Caso | Tipo |
-|------|------|------|
-| Rueda | `deltaMode` 0/1/2, signo, multiplicadores, `shiftKey` horizontal, `ctrlKey` ignorado | unit |
-| Rueda | Un único evento por gesto real en Chromium/Firefox/WebKit | browser |
-| Touch | start/move/end, multitouch, cancel, move sin start, multiplicador | unit + browser (emulación táctil) |
-| Touch | `preventTouch` + `passive`, clase de excepción | browser |
-| Teclado | flechas, Space, Shift+Space, PageUp/Down, Home/End, modificadores, targets editables | unit |
-| Ciclo de vida | `on/off/destroy` idempotentes, re-uso, `off` dentro del callback, `AbortSignal` | unit |
-| Opciones | no mutación, validación, defaults | unit |
-| Múltiples instancias | `el` distintos no se interfieren | browser |
-| SSR | `import` y `new VirtualScroll()` en Node sin errores | node |
-| Empaquetado | ESM/CJS/UMD consumibles; tipos válidos | integración |
-| Rendimiento | tamaño bundle ≤ presupuesto; sin asignaciones por evento innecesarias | size-limit / bench simple |
+| Área                 | Caso                                                                                 | Tipo                              |
+| -------------------- | ------------------------------------------------------------------------------------ | --------------------------------- |
+| Rueda                | `deltaMode` 0/1/2, signo, multiplicadores, `shiftKey` horizontal, `ctrlKey` ignorado | unit                              |
+| Rueda                | Un único evento por gesto real en Chromium/Firefox/WebKit                            | browser                           |
+| Touch                | start/move/end, multitouch, cancel, move sin start, multiplicador                    | unit + browser (emulación táctil) |
+| Touch                | `preventTouch` + `passive`, clase de excepción                                       | browser                           |
+| Teclado              | flechas, Space, Shift+Space, PageUp/Down, Home/End, modificadores, targets editables | unit                              |
+| Ciclo de vida        | `on/off/destroy` idempotentes, re-uso, `off` dentro del callback, `AbortSignal`      | unit                              |
+| Opciones             | no mutación, validación, defaults                                                    | unit                              |
+| Múltiples instancias | `el` distintos no se interfieren                                                     | browser                           |
+| SSR                  | `import` y `new VirtualScroll()` en Node sin errores                                 | node                              |
+| Empaquetado          | ESM/CJS/UMD consumibles; tipos válidos                                               | integración                       |
+| Rendimiento          | tamaño bundle ≤ presupuesto; sin asignaciones por evento innecesarias                | size-limit / bench simple         |
 
 ## 5. Riesgos
 
-| Riesgo | Mitigación |
-|--------|-----------|
+| Riesgo                                                                                    | Mitigación                                                                            |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Cambiar la normalización de rueda altera la "sensación" en librerías que dependen de ella | Hacerlo tras opción en 2.x, comparar valores reales por navegador/SO, publicar en 3.0 |
-| Romper consumidores que importan `lib/virtualscroll.js` | Mantener ruta en `exports`; avisar en CHANGELOG |
-| Diferencias de Pointer Events vs. Touch Events (scroll nativo, `touch-action`) | Prototipar en demo antes de sustituir; conservar fallback touch si hace falta |
-| Los tests de navegador son lentos/inestables | Mayoría unitarios con happy-dom; solo los imprescindibles en Playwright |
-| Alcance excesivo | Publicar por fases; Fase 1 aporta valor por sí sola |
+| Romper consumidores que importan `lib/virtualscroll.js`                                   | Mantener ruta en `exports`; avisar en CHANGELOG                                       |
+| Diferencias de Pointer Events vs. Touch Events (scroll nativo, `touch-action`)            | Prototipar en demo antes de sustituir; conservar fallback touch si hace falta         |
+| Los tests de navegador son lentos/inestables                                              | Mayoría unitarios con happy-dom; solo los imprescindibles en Playwright               |
+| Alcance excesivo                                                                          | Publicar por fases; Fase 1 aporta valor por sí sola                                   |
 
 ## 6. Calendario orientativo
 
-| Fase | Duración | Entregable |
-|------|----------|-----------|
-| 0 | 1–2 días | Tests y CI base |
-| 1 | 2–3 días | 2.3.0 con bugfixes |
-| 2 | 3–4 días | Código TS sin dependencias |
-| 3 | 1–2 días | Build moderno y `exports` |
-| 4 | 2–3 días | 3.0.0-rc |
-| 5 | 1–2 días | Docs, demo, release 3.0.0 |
-| **Total** | **~10–16 días** | |
+| Fase      | Duración        | Entregable                 |
+| --------- | --------------- | -------------------------- |
+| 0         | 1–2 días        | Tests y CI base            |
+| 1         | 2–3 días        | 2.3.0 con bugfixes         |
+| 2         | 3–4 días        | Código TS sin dependencias |
+| 3         | 1–2 días        | Build moderno y `exports`  |
+| 4         | 2–3 días        | 3.0.0-rc                   |
+| 5         | 1–2 días        | Docs, demo, release 3.0.0  |
+| **Total** | **~10–16 días** |                            |
 
 ## 7. Orden recomendado de ejecución inmediata
 

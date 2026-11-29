@@ -10,17 +10,14 @@ export type { VirtualScrollCallback, VirtualScrollEvent, VirtualScrollOptions }
 const DEFAULTS = {
     mouseMultiplier: 1,
     touchMultiplier: 2,
-    firefoxMultiplier: 15,
     keyStep: 120,
     preventTouch: false,
-    unpreventTouchClass: 'vs-touchmove-allowed',
     useKeyboard: true,
     useTouch: true,
-    normalizeWheel: false,
     lineHeight: 15,
     ignoreCtrlWheel: true,
     pageOffset: 40,
-    useExtendedKeys: false,
+    useExtendedKeys: true,
     ignoreKeyboardTargets:
         'input, textarea, select, [contenteditable=""], [contenteditable="true"]'
 }
@@ -28,13 +25,17 @@ const DEFAULTS = {
 const NUMERIC = [
     'mouseMultiplier',
     'touchMultiplier',
-    'firefoxMultiplier',
     'keyStep',
     'lineHeight',
     'pageOffset'
 ] as const
 
 type Resolved = typeof DEFAULTS & VirtualScrollOptions
+
+const defaultShouldPreventTouch = (e: TouchEvent) => {
+    const target = e.target as Element | null
+    return !target?.classList?.contains('vs-touchmove-allowed')
+}
 type Listener = { cb: VirtualScrollCallback<any>; ctx?: unknown }
 type DomListener = [
     EventTarget,
@@ -47,7 +48,7 @@ type TouchLike = { identifier?: number; clientX: number; clientY: number }
 const hasDOM = typeof window !== 'undefined'
 let support: Support | undefined
 
-export default class VirtualScroll {
+export class VirtualScroll {
     #options: Resolved
     #el: EventTarget | null
     #support: Support
@@ -94,7 +95,10 @@ export default class VirtualScroll {
         }
     }
 
-    #notify(e: Event) {
+    #notify(
+        e: VirtualScrollEvent['originalEvent'],
+        type: VirtualScrollEvent['type']
+    ) {
         this.#x += this.#deltaX
         this.#y += this.#deltaY
 
@@ -103,6 +107,8 @@ export default class VirtualScroll {
             y: this.#y,
             deltaX: this.#deltaX,
             deltaY: this.#deltaY,
+            type,
+            target: e.target,
             originalEvent: e
         }
 
@@ -118,47 +124,16 @@ export default class VirtualScroll {
         const options = this.#options
         if (options.ignoreCtrlWheel && e.ctrlKey) return
 
-        let dx: number
-        let dy: number
-        if (options.normalizeWheel) {
-            let unit = 1
-            if (e.deltaMode === 1) unit = options.lineHeight
-            else if (e.deltaMode === 2) unit = window.innerHeight
-            dx = -e.deltaX * unit
-            dy = -e.deltaY * unit
-        } else {
-            // legacy behaviour
-            const legacy = e as WheelEvent & {
-                wheelDeltaX?: number
-                wheelDeltaY?: number
-            }
-            dx = legacy.wheelDeltaX || e.deltaX * -1
-            dy = legacy.wheelDeltaY || e.deltaY * -1
-            if (isFirefox() && e.deltaMode === 1) {
-                dx *= options.firefoxMultiplier
-                dy *= options.firefoxMultiplier
-            }
-        }
+        let unit = 1
+        if (e.deltaMode === 1) unit = options.lineHeight
+        else if (e.deltaMode === 2) unit = window.innerHeight
+        const dx = -e.deltaX * unit
+        const dy = -e.deltaY * unit
 
         this.#deltaX = dx * options.mouseMultiplier
         this.#deltaY = dy * options.mouseMultiplier
 
-        this.#notify(e)
-    }
-
-    #onMouseWheel = (e: Event) => {
-        // fallback for browsers without the `wheel` event
-        const legacy = e as Event & {
-            wheelDeltaX?: number
-            wheelDeltaY?: number
-            wheelDelta: number
-        }
-        this.#deltaX = legacy.wheelDeltaX ? legacy.wheelDeltaX : 0
-        this.#deltaY = legacy.wheelDeltaY
-            ? legacy.wheelDeltaY
-            : legacy.wheelDelta
-
-        this.#notify(e)
+        this.#notify(e, 'wheel')
     }
 
     #onTouchStart = (e: TouchEvent) => {
@@ -178,16 +153,9 @@ export default class VirtualScroll {
         const t = findTouch(e.targetTouches, this.#touchId)
         if (!t) return
 
-        const target = e.target as Element | null
-        if (
-            options.preventTouch &&
-            !(
-                target?.classList &&
-                target.classList.contains(options.unpreventTouchClass)
-            )
-        ) {
-            e.preventDefault()
-        }
+        const shouldPrevent =
+            options.shouldPreventTouch ?? defaultShouldPreventTouch
+        if (options.preventTouch && shouldPrevent(e)) e.preventDefault()
 
         this.#deltaX =
             (t.clientX - this.#touchStart.x) * options.touchMultiplier
@@ -197,7 +165,7 @@ export default class VirtualScroll {
         this.#touchStart.x = t.clientX
         this.#touchStart.y = t.clientY
 
-        this.#notify(e)
+        this.#notify(e, 'touch')
     }
 
     #onTouchEnd = (e: TouchEvent) => {
@@ -247,7 +215,7 @@ export default class VirtualScroll {
 
         this.#deltaX = 0
         this.#deltaY = deltaY
-        this.#notify(e)
+        this.#notify(e, 'key')
     }
 
     #bind() {
@@ -267,11 +235,7 @@ export default class VirtualScroll {
             this.#domListeners.push([target, type, fn, o])
         }
 
-        if (sup.hasWheelEvent) {
-            add(el, 'wheel', this.#onWheel, opts)
-        } else if (sup.hasMouseWheelEvent) {
-            add(el, 'mousewheel', this.#onMouseWheel, opts)
-        }
+        if (sup.hasWheelEvent) add(el, 'wheel', this.#onWheel, opts)
 
         if (sup.hasTouch && this.#options.useTouch) {
             add(el, 'touchstart', this.#onTouchStart, opts)
@@ -336,9 +300,4 @@ function findTouch(list: TouchList | undefined, id: number): Touch | undefined {
     return undefined
 }
 
-function isFirefox() {
-    return (
-        typeof navigator !== 'undefined' &&
-        navigator.userAgent.indexOf('Firefox') > -1
-    )
-}
+export default VirtualScroll

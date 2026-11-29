@@ -6,10 +6,11 @@ import vm from 'node:vm'
 
 const require = createRequire(import.meta.url)
 const esm = (await import('virtual-scroll')).default
-const cjs = require('virtual-scroll')
+const cjs = require('virtual-scroll').default
 const legacy = require('virtual-scroll/lib/virtualscroll.js')
+assert.equal(require('virtual-scroll').VirtualScroll, cjs, 'CJS named export')
 assert.equal(typeof esm, 'function', 'ESM default export')
-assert.equal(typeof cjs, 'function', 'CJS module.exports is the class')
+assert.equal(typeof cjs, 'function', 'CJS default export')
 assert.equal(typeof legacy, 'function', 'legacy lib path is the class')
 
 const ctx = vm.createContext({})

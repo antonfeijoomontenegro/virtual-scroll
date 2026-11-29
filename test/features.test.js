@@ -15,7 +15,7 @@ afterEach(() => {
 })
 
 describe('wheel (1.x additions)', () => {
-    it('registers mousewheel only as a fallback for wheel', () => {
+    it('does not register the legacy mousewheel event', () => {
         const spy = vi.spyOn(window, 'addEventListener')
         make().on(() => {})
         const types = spy.mock.calls.map((c) => c[0])
@@ -32,8 +32,8 @@ describe('wheel (1.x additions)', () => {
         expect(ev2).toHaveLength(1)
     })
 
-    it('normalizes deltaMode with normalizeWheel', () => {
-        const ev = collect(make({ normalizeWheel: true, lineHeight: 10 }))
+    it('normalizes deltaMode (lines, pages) to pixels', () => {
+        const ev = collect(make({ lineHeight: 10 }))
         wheel(window, { deltaY: 2, deltaMode: 1 })
         wheel(window, { deltaY: 1, deltaMode: 2 })
         expect(ev[0].deltaY).toBe(-20)
@@ -92,11 +92,11 @@ describe('keyboard (1.x additions)', () => {
         expect(ev).toHaveLength(0)
     })
 
-    it('PageUp/PageDown only with useExtendedKeys', () => {
-        const ev = collect(make())
+    it('PageUp/PageDown can be disabled with useExtendedKeys: false', () => {
+        const ev = collect(make({ useExtendedKeys: false }))
         key('PageDown')
         expect(ev).toHaveLength(0)
-        const ev2 = collect(make({ useExtendedKeys: true, pageOffset: 0 }))
+        const ev2 = collect(make({ pageOffset: 0 }))
         key('PageDown')
         expect(ev2[0].deltaY).toBe(-window.innerHeight)
     })
@@ -148,5 +148,36 @@ describe('api (1.x additions)', () => {
         expect(remove.mock.calls.length).toBe(n)
         v.destroy()
         expect(remove.mock.calls.length).toBe(n)
+    })
+})
+
+describe('v3 event shape', () => {
+    it('includes type and target', () => {
+        const ev = collect(make())
+        wheel(window, { deltaY: 1 })
+        key('ArrowDown')
+        touch(document.body, 'touchstart', 0, 0)
+        touch(document.body, 'touchmove', 0, 5)
+        expect(ev.map((e) => e.type)).toEqual(['wheel', 'key', 'touch'])
+        expect(ev[2].target).toBe(document.body)
+    })
+
+    it('supports a custom shouldPreventTouch', () => {
+        const calls = []
+        collect(
+            make({
+                preventTouch: true,
+                shouldPreventTouch: (e) => (calls.push(e), false)
+            })
+        )
+        touch(document.body, 'touchstart', 0, 0)
+        const e = touch(document.body, 'touchmove', 0, 5)
+        expect(calls).toHaveLength(1)
+        expect(e.defaultPrevented).toBe(false)
+    })
+
+    it('has both a named and a default export', async () => {
+        const mod = await import('../src/index')
+        expect(mod.VirtualScroll).toBe(mod.default)
     })
 })
