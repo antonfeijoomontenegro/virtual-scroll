@@ -261,4 +261,3 @@ Rama `modernize`, un commit por fase. Versión `3.0.0-rc.0` (no publicada).
 - **Presupuesto de tamaño:** 2 KB gz (build IIFE actual ≈ 1.8 KB) en lugar de 1.5 KB.
 - **Teclado en `el` (B6):** opt-in mediante `keyboardTarget`, no cambia el default (document).
 - **Changesets/release-please:** se dejó un `CHANGELOG.md` manual y workflow de release por tag.
-- **Pendiente de decisión humana:** publicar (`npm publish --tag next`), coordinar con locomotive-scroll/smooth-scrolling, confirmar el repositorio upstream, y eliminar `docs/plan-de-desarrollo.md` o archivarlo.
