@@ -84,6 +84,10 @@ Invalid numeric options throw a `TypeError`.
 
 Deltas follow the "content moves" convention: wheeling **down** gives a **negative** `deltaY`, so `translateY(${y}px)` scrolls the way users expect.
 
+## Limits and resizing
+
+The library only reports input; it knows nothing about your content, so clamping to `[-(contentHeight - viewportHeight), 0]` is up to you. Limits change when the window is resized, so **re-clamp on `resize` too**, not only inside the scroll callback. Otherwise the layer sits out of bounds until the next scroll. To stay anchored to the end when the window grows, remember whether you were at the end before clamping. See [`docs/demo`](docs/demo/index.html) for a working example.
+
 ## Accessibility
 
 Replacing native scrolling removes browser features such as find-in-page, scrolling by assistive tech and anchor navigation. Keep keyboard support enabled, respect `prefers-reduced-motion` in any smoothing you add, and prefer native scrolling when you don't need the effect.

@@ -35,6 +35,10 @@
                 bottom: 8px;
                 left: 8px;
             }
+            p {
+                margin: 0;
+                padding: 0;
+            }
         </style>
     </head>
     <body>
@@ -47,17 +51,33 @@
         <input placeholder="typing here does not scroll" />
         <script src="../../dist/virtual-scroll.umd.js"></script>
         <script>
-            const max = () =>
-                document.getElementById('content').offsetHeight - innerHeight
             const content = document.getElementById('content')
             const hud = document.getElementById('hud')
             const vs = new VirtualScroll({ preventTouch: true })
+
+            // The library only reports input; limits belong to the consumer,
+            // and they change whenever the viewport or content size changes.
+            const max = () => Math.max(0, content.offsetHeight - innerHeight)
             let y = 0
-            vs.on((e) => {
-                y = Math.max(-max(), Math.min(0, y + e.deltaY))
+            let atEnd = false
+
+            function render(info = '') {
+                const limit = max()
+                // On resize: keep the same offset from the top, but stay
+                // anchored to the end if we were there. Never go out of bounds.
+                y = atEnd ? -limit : Math.max(-limit, Math.min(0, y))
+                atEnd = limit > 0 && y === -limit
                 content.style.transform = `translateY(${y}px)`
-                hud.textContent = `type: ${e.type}\ndeltaY: ${e.deltaY.toFixed(1)}\ny: ${y.toFixed(1)}`
+                hud.textContent = `${info}\ny: ${y.toFixed(1)}`
+            }
+
+            vs.on((e) => {
+                y += e.deltaY
+                atEnd = false
+                render(`type: ${e.type}\ndeltaY: ${e.deltaY.toFixed(1)}`)
             })
+
+            addEventListener('resize', () => render('type: resize'))
         </script>
     </body>
 </html>
