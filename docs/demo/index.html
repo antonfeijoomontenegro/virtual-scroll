@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>virtual-scroll demo</title>
+        <style>
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+                overflow: hidden;
+                font:
+                    16px/1.4 system-ui,
+                    sans-serif;
+            }
+            #content {
+                height: 300vh;
+                background: linear-gradient(#eef, #fee);
+                will-change: transform;
+            }
+            #hud {
+                position: fixed;
+                top: 8px;
+                left: 8px;
+                padding: 8px 12px;
+                background: #000c;
+                color: #fff;
+                font: 12px monospace;
+                white-space: pre;
+                border-radius: 6px;
+            }
+            input {
+                position: fixed;
+                bottom: 8px;
+                left: 8px;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="content">
+            <p style="padding: 2rem">
+                Scroll with wheel, touch, arrows, Space or PageUp/PageDown.
+            </p>
+        </div>
+        <div id="hud"></div>
+        <input placeholder="typing here does not scroll" />
+        <script src="../../dist/virtual-scroll.umd.js"></script>
+        <script>
+            const max = () =>
+                document.getElementById('content').offsetHeight - innerHeight
+            const content = document.getElementById('content')
+            const hud = document.getElementById('hud')
+            const vs = new VirtualScroll({ preventTouch: true })
+            let y = 0
+            vs.on((e) => {
+                y = Math.max(-max(), Math.min(0, y + e.deltaY))
+                content.style.transform = `translateY(${y}px)`
+                hud.textContent = `type: ${e.type}\ndeltaY: ${e.deltaY.toFixed(1)}\ny: ${y.toFixed(1)}`
+            })
+        </script>
+    </body>
+</html>
