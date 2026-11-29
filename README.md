@@ -1,6 +1,6 @@
 # virtual-scroll
 
-A tiny (~2.2 kB gzipped), dependency-free, low-level library to build custom scrollers. It turns wheel, touch and keyboard input into normalized scroll events; **you** decide what to do with them (CSS transforms, WebGL, canvas…).
+A tiny (~2.2 kB gzipped (~3.7 kB with the optional sticky and scrollbar helpers, which tree-shake)), dependency-free, low-level library to build custom scrollers. It turns wheel, touch and keyboard input into normalized scroll events; **you** decide what to do with them (CSS transforms, WebGL, canvas…).
 
 Inspired by Bartek Drozdz's [VirtualScroll](http://www.everyday3d.com/blog/index.php/2014/08/18/smooth-scrolling-with-virtualscroll/). For higher-level libraries see [locomotive-scroll](https://github.com/locomotivemtl/locomotive-scroll).
 
@@ -99,6 +99,46 @@ With `smooth` on, the input distance is accumulated and released over the follow
 - Touch is not smoothed unless `smoothTouch: true`.
 - `reset()`, `off()` of the last callback and `destroy()` cancel the animation.
 - Clamping to your limits is still yours: clamp in the callback as usual.
+
+## Sticky elements
+
+Native `position: sticky` stops working when you move content with transforms: the page never scrolls, so sticky elements just travel with their container. `VirtualSticky` detects them (any `position: sticky` descendant of the container) and shifts each one by what native sticky would do, including `top`/`bottom` insets and being released at the end of its parent.
+
+```js
+import { VirtualScroll, VirtualSticky } from 'virtual-scroll'
+
+const sticky = new VirtualSticky(content) // or { selector: '.pinned', viewport: el }
+scroller.on((e) => {
+    content.style.transform = `translate3d(0, ${e.y}px, 0)`
+    sticky.update(e.y)
+})
+```
+
+- Call `sticky.refresh()` after adding/removing sticky elements or changing their styles. It runs by itself when the container or the window resize.
+- Only the vertical axis is handled. The shift uses the CSS `translate` property, so an element's own `transform` is left alone.
+- `sticky.destroy()` removes the shifts.
+- In a `<script>` build these helpers are `VirtualScroll.Sticky` and `VirtualScroll.Scrollbar`.
+
+## Scrollbar
+
+`VirtualScrollbar` draws a visible, draggable scrollbar so people can tell where they are and jump around. It only reports where the user wants to go; you move the content.
+
+```js
+import { VirtualScrollbar } from 'virtual-scroll'
+
+const scrollbar = new VirtualScrollbar({
+    onScroll(value) {
+        y = value // zero or negative, same convention as the events
+        scroller.reset() // cancel any pending smooth movement
+        render()
+    }
+})
+
+// on every render and on resize:
+scrollbar.update(y, contentHeight - innerHeight)
+```
+
+It is hidden when there is nothing to scroll, supports dragging the thumb and clicking the track, and exposes `role="scrollbar"` with `aria-valuenow`. Style it with the `.vs-scrollbar` / `.vs-scrollbar-thumb` classes (inline styles are only defaults, so use `!important` to override). Options: `parent` (default `document.body`) and `minThumbHeight` (default 32).
 
 ## Limits and resizing
 

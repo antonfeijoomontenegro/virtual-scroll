@@ -19,7 +19,9 @@ export default defineConfig([
         entry: { 'virtual-scroll.umd': 'src/index.ts' },
         format: ['iife'],
         globalName: 'VirtualScroll',
-        footer: { js: 'VirtualScroll=VirtualScroll.default;' },
+        footer: {
+            js: 'var __vs=VirtualScroll;VirtualScroll=__vs.default;VirtualScroll.Sticky=__vs.VirtualSticky;VirtualScroll.Scrollbar=__vs.VirtualScrollbar;'
+        },
         minify: true,
         sourcemap: true,
         target: 'es2022',

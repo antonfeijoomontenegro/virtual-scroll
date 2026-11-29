@@ -18,10 +18,30 @@
             }
             #content {
                 padding: 96px 8vw 8vw;
+                will-change: transform;
+            }
+            .section {
+                margin-bottom: 48px;
+            }
+            /* position: sticky works thanks to VirtualSticky */
+            .title {
+                position: sticky;
+                top: 16px;
+                z-index: 1;
+                display: inline-block;
+                margin: 0 0 16px;
+                padding: 8px 16px;
+                border-radius: 999px;
+                background: #fff;
+                color: #111;
+                font:
+                    600 16px/1 system-ui,
+                    sans-serif;
+            }
+            .grid {
                 display: grid;
                 grid-template-columns: repeat(3, 1fr);
                 gap: 24px;
-                will-change: transform;
             }
             /* rectangles standing in for images */
             .card {
@@ -97,12 +117,24 @@
             const smoothInput = document.getElementById('smooth')
             const smoothValue = document.getElementById('smoothValue')
 
-            for (let i = 1; i <= 24; i++) {
-                const card = document.createElement('div')
-                card.className = 'card'
-                card.style.background = `linear-gradient(135deg, hsl(${(i * 47) % 360} 70% 55%), hsl(${(i * 47 + 60) % 360} 70% 35%))`
-                card.textContent = String(i).padStart(2, '0')
-                content.append(card)
+            for (let section = 0; section < 4; section++) {
+                const wrap = document.createElement('div')
+                wrap.className = 'section'
+                const title = document.createElement('h2')
+                title.className = 'title'
+                title.textContent = `Section ${section + 1} (sticky)`
+                const grid = document.createElement('div')
+                grid.className = 'grid'
+                for (let n = 1; n <= 6; n++) {
+                    const i = section * 6 + n
+                    const card = document.createElement('div')
+                    card.className = 'card'
+                    card.style.background = `linear-gradient(135deg, hsl(${(i * 47) % 360} 70% 55%), hsl(${(i * 47 + 60) % 360} 70% 35%))`
+                    card.textContent = String(i).padStart(2, '0')
+                    grid.append(card)
+                }
+                wrap.append(title, grid)
+                content.append(wrap)
             }
 
             // The library only reports input; limits belong to the consumer,
@@ -111,6 +143,18 @@
             let y = 0
             let atEnd = false
 
+            // sticky elements are detected automatically
+            const sticky = new VirtualScroll.Sticky(content)
+            // visible scrollbar; dragging it moves the content
+            const scrollbar = new VirtualScroll.Scrollbar({
+                onScroll(value) {
+                    y = value
+                    atEnd = false
+                    vs.reset() // drop any pending smooth movement
+                    render('type: scrollbar')
+                }
+            })
+
             function render(info = '') {
                 const limit = max()
                 // On resize: keep the same offset from the top, but stay
@@ -118,6 +162,8 @@
                 y = atEnd ? -limit : Math.max(-limit, Math.min(0, y))
                 atEnd = limit > 0 && y === -limit
                 content.style.transform = `translate3d(0, ${y}px, 0)`
+                sticky.update(y)
+                scrollbar.update(y, limit)
                 hud.textContent = `${info}\ny: ${y.toFixed(1)}`
             }
 
