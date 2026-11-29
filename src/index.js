@@ -19,7 +19,7 @@ export default class VirtualScroll {
             this.#el = options.el
             delete options.el
         }
-        
+
         if (!support) support = getSupport()
 
         this.#options = Object.assign(

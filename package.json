@@ -5,9 +5,9 @@
   "main": "lib/virtualscroll.js",
   "source": "src/index.js",
   "scripts": {
-    "build": "microbundle build -i src/index.js --format umd --compress --no-sourcemap --no-pkg-main --external none",
-    "test": "browserify test/index.js | smokestack | faucet",
-    "test-debug": "budo test/index.js --live"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write ."
   },
   "repository": {
     "type": "git",
@@ -28,12 +28,12 @@
     "tiny-emitter": "^2.1.0"
   },
   "devDependencies": {
-    "browserify": "^14.3.0",
-    "budo": "^9.4.7",
-    "faucet": "0.0.1",
-    "microbundle": "^0.13.0",
-    "smokestack": "^3.4.1",
-    "tape": "^4.6.3",
-    "tiny-trigger": "scottcorgan/tiny-trigger"
+    "happy-dom": "^21.0.4",
+    "prettier": "^3.10.1",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
