@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import VirtualScroll from '../src/index.js'
 import { wheel, touch, key, collect } from './helpers.js'
 
@@ -54,7 +54,7 @@ describe('touch', () => {
     })
 
     // B2: a touchmove without a previous touchstart yields a bogus jump.
-    it.fails('ignores touchmove when there is no active gesture', () => {
+    it('ignores touchmove when there is no active gesture', () => {
         const v = make()
         const ev = collect(v)
         touch(window, 'touchmove', 0, 50)
@@ -118,7 +118,7 @@ describe('keyboard', () => {
     })
 
     // B3
-    it.fails('ignores keys typed in editable fields', () => {
+    it('ignores keys typed in editable fields', () => {
         const v = make()
         const ev = collect(v)
         const input = document.createElement('input')
@@ -173,7 +173,7 @@ describe('lifecycle', () => {
     })
 
     // B12
-    it.fails('does not mutate the options object', () => {
+    it('does not mutate the options object', () => {
         const el = document.createElement('div')
         const options = { el }
         make(options)

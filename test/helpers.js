@@ -4,6 +4,8 @@ export function wheel(target, init = {}) {
         cancelable: true,
         ...init
     })
+    // happy-dom's WheelEvent drops modifier keys
+    if (init.ctrlKey) Object.defineProperty(e, 'ctrlKey', { value: true })
     target.dispatchEvent(e)
     return e
 }

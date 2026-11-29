@@ -24,9 +24,6 @@
     "url": "https://github.com/ayamflow/virtual-scroll/issues"
   },
   "homepage": "https://github.com/ayamflow/virtual-scroll",
-  "dependencies": {
-    "tiny-emitter": "^2.1.0"
-  },
   "devDependencies": {
     "happy-dom": "^21.0.4",
     "prettier": "^3.10.1",

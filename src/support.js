@@ -1,12 +1,17 @@
 export function getSupport() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+        return {
+            hasWheelEvent: false,
+            hasMouseWheelEvent: false,
+            hasTouch: false,
+            hasKeyDown: false
+        }
+    }
+
     return {
         hasWheelEvent: 'onwheel' in document,
         hasMouseWheelEvent: 'onmousewheel' in document,
         hasTouch: 'ontouchstart' in document,
-        hasTouchWin:
-            navigator.msMaxTouchPoints && navigator.msMaxTouchPoints > 1,
-        hasPointer: !!window.navigator.msPointerEnabled,
-        hasKeyDown: 'onkeydown' in document,
-        isFirefox: navigator.userAgent.indexOf('Firefox') > -1
+        hasKeyDown: 'onkeydown' in document
     }
 }
