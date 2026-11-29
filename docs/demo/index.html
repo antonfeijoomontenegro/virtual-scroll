@@ -65,6 +65,35 @@
             .card:nth-child(5n) {
                 aspect-ratio: 1;
             }
+            /* horizontal section: the page is pinned while the row slides sideways */
+            .hsection {
+                height: 100vh;
+                margin: 0 -8vw 48px;
+                overflow: hidden;
+                display: flex;
+                align-items: center;
+                background: #1b1b22;
+            }
+            .row {
+                display: flex;
+                gap: 24px;
+                width: max-content;
+                padding: 0 8vw;
+                will-change: transform;
+            }
+            .hcard {
+                flex: 0 0 60vw;
+                height: 60vh;
+                border-radius: 12px;
+                display: flex;
+                align-items: flex-end;
+                padding: 14px;
+                box-sizing: border-box;
+                font:
+                    600 28px/1 system-ui,
+                    sans-serif;
+                color: #fff9;
+            }
             .panel {
                 position: fixed;
                 padding: 8px 12px;
@@ -137,9 +166,34 @@
                 content.append(wrap)
             }
 
+            // a section that is wider than the viewport, after the second section
+            const hsection = document.createElement('div')
+            hsection.className = 'hsection'
+            const row = document.createElement('div')
+            row.className = 'row'
+            for (let n = 1; n <= 6; n++) {
+                const card = document.createElement('div')
+                card.className = 'hcard'
+                card.style.background = `linear-gradient(135deg, hsl(${(n * 70) % 360} 70% 55%), hsl(${(n * 70 + 60) % 360} 70% 35%))`
+                card.textContent = `H${n}`
+                row.append(card)
+            }
+            hsection.append(row)
+            content.insertBefore(hsection, content.children[2])
+            // how far the row has to travel sideways: this is also the extra scroll
+            const travel = () => Math.max(0, row.offsetWidth - innerWidth)
+            const slide = (progress) => {
+                row.style.transform = `translate3d(${-progress * travel()}px, 0, 0)`
+            }
+
+            // freeze the page for `travel()` px of scroll once the section reaches the top
+            const pins = new VirtualScroll.Pins(content)
+            pins.add(hsection, { distance: travel, onUpdate: slide })
+
             // The library only reports input; limits belong to the consumer,
             // and they change whenever the viewport or content size changes.
-            const max = () => Math.max(0, content.offsetHeight - innerHeight)
+            const max = () =>
+                Math.max(0, content.offsetHeight + pins.extra - innerHeight)
             let y = 0
             let atEnd = false
 
@@ -161,8 +215,10 @@
                 // anchored to the end if we were there. Never go out of bounds.
                 y = atEnd ? -limit : Math.max(-limit, Math.min(0, y))
                 atEnd = limit > 0 && y === -limit
-                content.style.transform = `translate3d(0, ${y}px, 0)`
-                sticky.update(y)
+                // y is the scroll position; the content stops while a pin is active
+                const position = pins.map(-y)
+                content.style.transform = `translate3d(0, ${-position}px, 0)`
+                sticky.update(-position)
                 scrollbar.update(y, limit)
                 hud.textContent = `${info}\ny: ${y.toFixed(1)}`
             }
@@ -185,7 +241,10 @@
                 start(value)
             })
 
-            addEventListener('resize', () => render('type: resize'))
+            addEventListener('resize', () => {
+                pins.refresh()
+                render('type: resize')
+            })
             start(0)
             render()
         </script>

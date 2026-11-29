@@ -20,7 +20,7 @@ export default defineConfig([
         format: ['iife'],
         globalName: 'VirtualScroll',
         footer: {
-            js: 'var __vs=VirtualScroll;VirtualScroll=__vs.default;VirtualScroll.Sticky=__vs.VirtualSticky;VirtualScroll.Scrollbar=__vs.VirtualScrollbar;VirtualScroll.Native=__vs.NativeScroll;'
+            js: 'var __vs=VirtualScroll;VirtualScroll=__vs.default;VirtualScroll.Sticky=__vs.VirtualSticky;VirtualScroll.Scrollbar=__vs.VirtualScrollbar;VirtualScroll.Native=__vs.NativeScroll;VirtualScroll.Pins=__vs.ScrollPins;'
         },
         minify: true,
         sourcemap: true,

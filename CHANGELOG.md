@@ -24,6 +24,8 @@ See [docs/migracion-v3.md](docs/migracion-v3.md) for the full migration guide.
 
 ### Added
 
+- `ScrollPins` and `NativeScroll#pin()`: freeze the page for a scroll distance when an element reaches the top (the scroll height grows by that distance), with progress callbacks.
+
 - `NativeScroll`: smooth scrolling that keeps the native scrollbar (fixed content eased with a frame-rate independent lerp towards the native scroll).
 
 - `VirtualSticky`: makes `position: sticky` elements work with transform-based scrolling.

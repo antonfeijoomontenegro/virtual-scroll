@@ -5,6 +5,8 @@ import type {
     VirtualScrollOptions
 } from './types'
 
+export { ScrollPins } from './pins'
+export type { PinOptions } from './pins'
 export { NativeScroll } from './native'
 export type {
     NativeScrollCallback,

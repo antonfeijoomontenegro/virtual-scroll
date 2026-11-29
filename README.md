@@ -1,6 +1,6 @@
 # virtual-scroll
 
-A tiny (~2.2 kB gzipped (~4.6 kB with the optional sticky, scrollbar and native-scroll helpers, which tree-shake)), dependency-free, low-level library to build custom scrollers. It turns wheel, touch and keyboard input into normalized scroll events; **you** decide what to do with them (CSS transforms, WebGL, canvas…).
+A tiny (~2.2 kB gzipped (~4.9 kB with the optional sticky, scrollbar and native-scroll helpers, which tree-shake)), dependency-free, low-level library to build custom scrollers. It turns wheel, touch and keyboard input into normalized scroll events; **you** decide what to do with them (CSS transforms, WebGL, canvas…).
 
 Inspired by Bartek Drozdz's [VirtualScroll](http://www.everyday3d.com/blog/index.php/2014/08/18/smooth-scrolling-with-virtualscroll/). For higher-level libraries see [locomotive-scroll](https://github.com/locomotivemtl/locomotive-scroll).
 
@@ -134,6 +134,60 @@ Notes:
 - Don't combine it with CSS `scroll-behavior: smooth` (two easings fight each other).
 - Demo: [`docs/demo/native.html`](docs/demo/native.html).
 
+## Pinning: freeze the scroll for a distance (`ScrollPins`)
+
+Say a section has to slide sideways in the middle of the page. You want the page to **stop when the section reaches the top, stay still for X pixels of scroll while you animate it, and then continue**. The total scroll height grows by X. `ScrollPins` does exactly that and nothing else: _you_ decide what moves during the pin.
+
+With `NativeScroll` it is one call:
+
+```js
+const scroll = new NativeScroll(content)
+
+scroll.pin(section, {
+    // px of scroll during which nothing else moves. A function is re-evaluated
+    // on resize, handy for "how much the row sticks out":
+    distance: () => row.offsetWidth - innerWidth,
+    // progress 0..1 while the pin runs; move whatever you like
+    onUpdate: (p) =>
+        (row.style.transform = `translate3d(${-p * (row.offsetWidth - innerWidth)}px, 0, 0)`)
+})
+```
+
+You can pin as many elements as you want; each one adds its own distance. `scroll.pin()` returns a function that removes the pin.
+
+Options of a pin:
+
+| Option     | Description                                                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `distance` | Scroll distance (px) the content stays frozen. A number or a function (re-evaluated on every `refresh()`).                   |
+| `offset`   | Distance from the top of the viewport where the element pins. Default `0`.                                                   |
+| `onUpdate` | `(progress) => void`, progress from 0 to 1. It always gets the final `0`/`1`, even when the scroll jumps over the whole pin. |
+
+**Two positions.** With pins there are two coordinates: the _scroll_ position (what the user scrolled, extra distance included) and the _content_ position (how far the layer is really moved). The events keep reporting the content `y`; `scroll` is the native position and `limit` includes the extra distance. Sticky elements and `VirtualSticky` keep working because they only care about the content position.
+
+**With `VirtualScroll`** use `ScrollPins` directly: it converts your scroll position into the content position.
+
+```js
+import { ScrollPins } from 'virtual-scroll'
+
+const pins = new ScrollPins(content)
+pins.add(section, {
+    distance: () => row.offsetWidth - innerWidth,
+    onUpdate: slide
+})
+
+const max = () => content.offsetHeight + pins.extra - innerHeight // taller by `extra`
+scroller.on((e) => {
+    y = Math.max(-max(), Math.min(0, y + e.deltaY)) // y: scroll position
+    content.style.transform = `translate3d(0, ${-pins.map(-y)}px, 0)`
+})
+addEventListener('resize', () => pins.refresh()) // before you read max()
+```
+
+Call `pins.refresh()` after layout changes (`NativeScroll` does it on resize and when its content resizes). Pins are sorted by their position, so the order you add them in does not matter. The section's own height must not depend on the scroll; a pinned element must not be `position: sticky` itself.
+
+See both demos ([`index.html`](docs/demo/index.html), [`native.html`](docs/demo/native.html)): a full-height section whose row of cards slides sideways while the page is frozen.
+
 ## Sticky elements
 
 Native `position: sticky` stops working when you move content with transforms: the page never scrolls, so sticky elements just travel with their container. `VirtualSticky` detects them (any `position: sticky` descendant of the container) and shifts each one by what native sticky would do, including `top`/`bottom` insets and being released at the end of its parent.
@@ -151,7 +205,7 @@ scroller.on((e) => {
 - Call `sticky.refresh()` after adding/removing sticky elements or changing their styles. It runs by itself when the container or the window resize.
 - Only the vertical axis is handled. The shift uses the CSS `translate` property, so an element's own `transform` is left alone.
 - `sticky.destroy()` removes the shifts.
-- In a `<script>` build the helpers are `VirtualScroll.Sticky`, `VirtualScroll.Scrollbar` and `VirtualScroll.Native`.
+- In a `<script>` build the helpers are `VirtualScroll.Sticky`, `VirtualScroll.Scrollbar`, `VirtualScroll.Native` and `VirtualScroll.Pins`.
 
 ## Scrollbar
 

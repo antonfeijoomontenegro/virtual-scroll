@@ -258,6 +258,7 @@ Resumen de las 55 tareas: **39 hechas** (`[x]`), **12 hechas en parte o de otra 
 - Opción `smooth` / `smoothTouch` (suavizado exponencial independiente del frame rate, vía rAF) con tests, README y checkbox en la demo. El presupuesto de tamaño pasó a 2,5 KB gz (build actual ≈ 2,2 KB).
 - `VirtualSticky` (helper que emula `position: sticky` con transforms, con auto-detección de elementos) y `VirtualScrollbar` (barra de scroll visible y arrastrable), ambos con tests, README y demo (secciones con título sticky y barra). Presupuesto de tamaño del build IIFE: 5 KB gz (núcleo ≈ 2,2 KB; los helpers hacen tree-shaking en ESM).
 - `NativeScroll`: versión con la barra de scroll nativa (contenido `fixed` que sigue con lerp la posición del scroll nativo; spacer invisible para la altura; `scrollTo`, `lerp` editable, respeta `prefers-reduced-motion`), con tests, README y `docs/demo/native.html`.
+- `ScrollPins` / `NativeScroll#pin()`: secciones ancladas (el contenido se congela durante X px de scroll al llegar arriba el elemento y la altura total crece X, con varios pins y `onUpdate(progress)`), con tests, README y sección horizontal en ambas demos.
 - Demo: se re-aplica el clamp en `resize` y se mantiene el anclaje al final del scroll (límites fuera de la librería; documentado en el README, sección "Limits and resizing"). Probado manualmente.
 
 **Desviaciones respecto al plan**

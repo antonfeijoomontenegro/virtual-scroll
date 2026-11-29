@@ -1,3 +1,5 @@
+import { ScrollPins, type PinOptions } from './pins'
+
 export interface NativeScrollOptions {
     /**
      * Share of the remaining distance covered each 60 Hz frame, in `(0, 1]`.
@@ -15,15 +17,18 @@ export interface NativeScrollOptions {
 }
 
 export interface NativeScrollEvent {
-    /** Current (eased) position, zero or negative: the content moves up. */
+    /**
+     * Current (eased) position of the content layer, zero or negative. While a
+     * pin is active it stays constant even though `scroll` keeps growing.
+     */
     y: number
     /** Distance moved since the previous event. */
     deltaY: number
     /** Where the native scroll is (the position being eased towards). */
     scroll: number
-    /** Eased progress from 0 to 1. */
+    /** Eased progress of the whole scroll, from 0 to 1 (pins included). */
     progress: number
-    /** Maximum scroll distance (content height minus viewport height). */
+    /** Maximum scroll distance (content height plus pin distances minus viewport height). */
     limit: number
 }
 
@@ -49,6 +54,7 @@ const FIXED_STYLES = ['position', 'top', 'left', 'width', 'willChange'] as const
  */
 export class NativeScroll {
     #content: HTMLElement
+    #pins: ScrollPins
     #lerp: number
     #spacer: HTMLElement
     #saved: Partial<Record<(typeof FIXED_STYLES)[number], string>> = {}
@@ -58,6 +64,8 @@ export class NativeScroll {
     #limit = 0
     #target = 0
     #current = 0
+    /** Content position (how far the layer is moved up). */
+    #position = 0
     #lastTime = 0
     #frame: number | null = null
     #destroyed = false
@@ -80,6 +88,7 @@ export class NativeScroll {
             matchMedia('(prefers-reduced-motion: reduce)').matches
         this.#lerp = reduce ? 1 : lerp
         this.#content = content
+        this.#pins = new ScrollPins(content)
         this.#fixed = fixContent
 
         if (fixContent) {
@@ -129,9 +138,31 @@ export class NativeScroll {
         this.#lerp = value
     }
 
-    /** Current eased position (zero or negative). */
+    /**
+     * The pins of this scroller. Prefer `pin()`; use this for `remove`,
+     * `extra` or `refresh`.
+     */
+    get pins(): ScrollPins {
+        return this.#pins
+    }
+
+    /**
+     * Freeze the content for `distance` px of scroll once `element` reaches the
+     * top, and grow the scrollable height by that distance. See `ScrollPins`.
+     * Returns a function that removes the pin.
+     */
+    pin(element: HTMLElement, options: PinOptions): () => void {
+        const remove = this.#pins.add(element, options)
+        this.refresh()
+        return () => {
+            remove()
+            this.refresh()
+        }
+    }
+
+    /** Current position of the content layer (zero or negative). */
     get y(): number {
-        return -this.#current || 0
+        return -this.#position || 0
     }
 
     /** Maximum scroll distance. */
@@ -203,13 +234,17 @@ export class NativeScroll {
     }
 
     #measure() {
-        const height = this.#content.getBoundingClientRect().height
+        this.#pins.refresh()
+        // the pins make the page taller: the content stops, the scroll goes on
+        const height =
+            this.#content.getBoundingClientRect().height + this.#pins.extra
         this.#spacer.style.height = `${height}px`
         this.#limit = Math.max(0, height - window.innerHeight)
     }
 
     #render() {
-        const y = -this.#current || 0
+        this.#position = this.#pins.map(this.#current)
+        const y = -this.#position || 0
         this.#content.style.transform = `translate3d(0, ${y}px, 0)`
         return y
     }
@@ -253,7 +288,7 @@ export class NativeScroll {
         this.#lastTime = time
         const k = 1 - Math.pow(1 - this.#lerp, dt / FRAME_MS)
 
-        const previous = this.#current
+        const previousY = -this.#position
         const distance = this.#target - this.#current
         this.#current =
             Math.abs(distance) < EPSILON
@@ -263,6 +298,7 @@ export class NativeScroll {
         if (this.#current !== this.#target) {
             this.#frame = requestAnimationFrame(this.#tick)
         }
-        this.#emit(this.#render(), -(this.#current - previous))
+        const y = this.#render()
+        this.#emit(y, y - previousY)
     }
 }
