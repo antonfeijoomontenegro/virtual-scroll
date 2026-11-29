@@ -13,59 +13,95 @@
                 font:
                     16px/1.4 system-ui,
                     sans-serif;
+                background: #111;
+                color: #fff;
             }
             #content {
-                height: 300vh;
-                background: linear-gradient(#eef, #fee);
+                padding: 96px 8vw 8vw;
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+                gap: 24px;
                 will-change: transform;
             }
-            #hud {
+            /* rectangles standing in for images */
+            .card {
+                aspect-ratio: 4 / 3;
+                border-radius: 12px;
+                display: flex;
+                align-items: flex-end;
+                padding: 14px;
+                box-sizing: border-box;
+                font:
+                    600 28px/1 system-ui,
+                    sans-serif;
+                color: #fff9;
+            }
+            .card:nth-child(3n + 2) {
+                aspect-ratio: 3 / 4;
+            }
+            .card:nth-child(5n) {
+                aspect-ratio: 1;
+            }
+            .panel {
                 position: fixed;
-                top: 8px;
-                left: 8px;
                 padding: 8px 12px;
                 background: #000c;
                 color: #fff;
                 font: 12px monospace;
-                white-space: pre;
                 border-radius: 6px;
+                z-index: 1;
+            }
+            #hud {
+                top: 8px;
+                left: 8px;
+                white-space: pre;
+            }
+            #opts {
+                top: 8px;
+                right: 8px;
+                display: flex;
+                gap: 8px;
+                align-items: center;
             }
             #text {
                 position: fixed;
                 bottom: 8px;
                 left: 8px;
-            }
-            #opts {
-                position: fixed;
-                top: 8px;
-                right: 8px;
-                padding: 6px 10px;
-                background: #000c;
-                color: #fff;
-                font: 12px monospace;
-                border-radius: 6px;
-            }
-            p {
-                margin: 0;
-                padding: 0;
+                z-index: 1;
             }
         </style>
     </head>
     <body>
-        <div id="content">
-            <p style="padding: 2rem">
-                Scroll with wheel, touch, arrows, Space or PageUp/PageDown.
-            </p>
-        </div>
-        <div id="hud"></div>
-        <label id="opts"
-            ><input id="smooth" type="checkbox" /> smooth (0.1)</label
-        >
+        <div id="content"></div>
+        <div id="hud" class="panel"></div>
+        <label id="opts" class="panel">
+            smooth
+            <input
+                id="smooth"
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value="0"
+            />
+            <output id="smoothValue">off</output>
+        </label>
         <input id="text" placeholder="typing here does not scroll" />
         <script src="../../dist/virtual-scroll.umd.js"></script>
         <script>
             const content = document.getElementById('content')
             const hud = document.getElementById('hud')
+            const smoothInput = document.getElementById('smooth')
+            const smoothValue = document.getElementById('smoothValue')
+
+            for (let i = 1; i <= 24; i++) {
+                const card = document.createElement('div')
+                card.className = 'card'
+                card.style.background = `linear-gradient(135deg, hsl(${(i * 47) % 360} 70% 55%), hsl(${(i * 47 + 60) % 360} 70% 35%))`
+                card.textContent = String(i).padStart(2, '0')
+                content.append(card)
+            }
+
             // The library only reports input; limits belong to the consumer,
             // and they change whenever the viewport or content size changes.
             const max = () => Math.max(0, content.offsetHeight - innerHeight)
@@ -83,6 +119,7 @@
             }
 
             let vs
+            // 0 means off, any other value is the smooth factor
             function start(smooth) {
                 if (vs) vs.destroy()
                 vs = new VirtualScroll({ preventTouch: true, smooth })
@@ -92,13 +129,16 @@
                     render(`type: ${e.type}\ndeltaY: ${e.deltaY.toFixed(1)}`)
                 })
             }
-            const smoothInput = document.getElementById('smooth')
-            smoothInput.addEventListener('change', () =>
-                start(smoothInput.checked ? 0.1 : false)
-            )
-            start(false)
+
+            smoothInput.addEventListener('input', () => {
+                const value = Number(smoothInput.value)
+                smoothValue.textContent = value === 0 ? 'off' : value.toFixed(2)
+                start(value)
+            })
 
             addEventListener('resize', () => render('type: resize'))
+            start(0)
+            render()
         </script>
     </body>
 </html>
