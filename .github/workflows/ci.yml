@@ -13,7 +13,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run lint --if-present
-      - run: npm run typecheck --if-present
+      - run: npm run lint
+      - run: npm run typecheck
       - run: npm test
-      - run: npm run build --if-present
+      - run: npm run build
+      - run: npm run size
+      - run: npm run smoke
+      - run: npx publint

@@ -1,19 +1,20 @@
 {
     "name": "virtual-scroll",
-    "version": "2.2.1",
+    "version": "3.0.0-rc.0",
     "description": "Custom scroll events for smooth, fake scroll",
-    "main": "lib/virtualscroll.js",
-    "source": "src/index.js",
     "scripts": {
         "test": "vitest run",
         "test:watch": "vitest",
         "format": "prettier --write .",
         "lint": "eslint .",
-        "typecheck": "tsc -p tsconfig.json"
+        "typecheck": "tsc -p tsconfig.json",
+        "build": "tsup",
+        "size": "node scripts/size.mjs",
+        "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build"
     },
     "repository": {
         "type": "git",
-        "url": "https://github.com/ayamflow/virtual-scroll"
+        "url": "git+https://github.com/ayamflow/virtual-scroll.git"
     },
     "keywords": [
         "virtual",
@@ -32,6 +33,7 @@
         "globals": "^17.14.0",
         "happy-dom": "^21.0.4",
         "prettier": "^3.10.1",
+        "tsup": "^9.0.0",
         "typescript": "^6.0.3",
         "typescript-eslint": "^8.74.0",
         "vite": "^8.4.0",
@@ -40,5 +42,28 @@
     "engines": {
         "node": ">=20"
     },
-    "type": "module"
+    "type": "module",
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.mjs",
+    "types": "./dist/index.d.ts",
+    "unpkg": "./dist/virtual-scroll.umd.js",
+    "jsdelivr": "./dist/virtual-scroll.umd.js",
+    "sideEffects": false,
+    "files": [
+        "dist"
+    ],
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.mjs"
+            },
+            "require": {
+                "types": "./dist/index.d.cts",
+                "default": "./dist/index.cjs"
+            }
+        },
+        "./lib/virtualscroll.js": "./dist/index.cjs",
+        "./package.json": "./package.json"
+    }
 }
