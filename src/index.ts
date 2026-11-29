@@ -5,6 +5,12 @@ import type {
     VirtualScrollOptions
 } from './types'
 
+export { NativeScroll } from './native'
+export type {
+    NativeScrollCallback,
+    NativeScrollEvent,
+    NativeScrollOptions
+} from './native'
 export { VirtualScrollbar } from './scrollbar'
 export type { VirtualScrollbarOptions } from './scrollbar'
 export { VirtualSticky } from './sticky'

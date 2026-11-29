@@ -24,6 +24,8 @@ See [docs/migracion-v3.md](docs/migracion-v3.md) for the full migration guide.
 
 ### Added
 
+- `NativeScroll`: smooth scrolling that keeps the native scrollbar (fixed content eased with a frame-rate independent lerp towards the native scroll).
+
 - `VirtualSticky`: makes `position: sticky` elements work with transform-based scrolling.
 - `VirtualScrollbar`: visible, draggable scrollbar.
 

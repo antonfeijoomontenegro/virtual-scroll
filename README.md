@@ -1,6 +1,6 @@
 # virtual-scroll
 
-A tiny (~2.2 kB gzipped (~3.7 kB with the optional sticky and scrollbar helpers, which tree-shake)), dependency-free, low-level library to build custom scrollers. It turns wheel, touch and keyboard input into normalized scroll events; **you** decide what to do with them (CSS transforms, WebGL, canvas…).
+A tiny (~2.2 kB gzipped (~4.6 kB with the optional sticky, scrollbar and native-scroll helpers, which tree-shake)), dependency-free, low-level library to build custom scrollers. It turns wheel, touch and keyboard input into normalized scroll events; **you** decide what to do with them (CSS transforms, WebGL, canvas…).
 
 Inspired by Bartek Drozdz's [VirtualScroll](http://www.everyday3d.com/blog/index.php/2014/08/18/smooth-scrolling-with-virtualscroll/). For higher-level libraries see [locomotive-scroll](https://github.com/locomotivemtl/locomotive-scroll).
 
@@ -100,6 +100,40 @@ With `smooth` on, the input distance is accumulated and released over the follow
 - `reset()`, `off()` of the last callback and `destroy()` cancel the animation.
 - Clamping to your limits is still yours: clamp in the callback as usual.
 
+## Native scrollbar version (`NativeScroll`)
+
+The classes above intercept input and fake the scrolling. `NativeScroll` does the opposite: the page scrolls **natively** (scrollbar, keyboard, find-in-page, anchors, touch momentum and accessibility all keep working) and your content, pinned with `position: fixed`, chases the native position with a lerp.
+
+```js
+import { NativeScroll } from 'virtual-scroll'
+
+const scroll = new NativeScroll(content, { lerp: 0.1 })
+scroll.on(({ y, progress }) => {
+    sticky.update(y) // optional, see VirtualSticky
+})
+
+scroll.scrollTo(800) // native scroll jumps, content eases to it
+scroll.scrollTo(0, { immediate: true })
+scroll.lerp = 0.2 // can be changed at any time
+```
+
+How it works: an invisible spacer as tall as the content gives the document its scrollable height; on every native `scroll` the target is stored and each animation frame the content moves `current += (target - current) * k` (frame-rate independent, so it feels the same at 60 or 144 Hz) with `translate3d`.
+
+| Option                 | Default | Description                                                                                |
+| ---------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `lerp`                 | `0.1`   | Share of the remaining distance covered per 60 Hz frame, in `(0, 1]`. `1` = no easing.     |
+| `respectReducedMotion` | `true`  | Uses `lerp: 1` when the user prefers reduced motion.                                       |
+| `fixContent`           | `true`  | Sets `position: fixed; top: 0; left: 0; width: 100%` on the content (restored on destroy). |
+
+Events (`on(cb)`, returns an unsubscribe function): `{ y, deltaY, scroll, progress, limit }`, where `y` is the eased position (zero or negative, same convention as the rest), `scroll` the native position being chased and `limit` the maximum scroll. Also available: `scroll.y`, `scroll.limit`, `refresh()` and `destroy()`.
+
+Notes:
+
+- Window scroll only. Set `box-sizing: border-box` if the content has horizontal padding, since it gets `width: 100%`.
+- Content height changes and window resizes are picked up automatically; the content never shows anything beyond the end.
+- Don't combine it with CSS `scroll-behavior: smooth` (two easings fight each other).
+- Demo: [`docs/demo/native.html`](docs/demo/native.html).
+
 ## Sticky elements
 
 Native `position: sticky` stops working when you move content with transforms: the page never scrolls, so sticky elements just travel with their container. `VirtualSticky` detects them (any `position: sticky` descendant of the container) and shifts each one by what native sticky would do, including `top`/`bottom` insets and being released at the end of its parent.
@@ -117,7 +151,7 @@ scroller.on((e) => {
 - Call `sticky.refresh()` after adding/removing sticky elements or changing their styles. It runs by itself when the container or the window resize.
 - Only the vertical axis is handled. The shift uses the CSS `translate` property, so an element's own `transform` is left alone.
 - `sticky.destroy()` removes the shifts.
-- In a `<script>` build these helpers are `VirtualScroll.Sticky` and `VirtualScroll.Scrollbar`.
+- In a `<script>` build the helpers are `VirtualScroll.Sticky`, `VirtualScroll.Scrollbar` and `VirtualScroll.Native`.
 
 ## Scrollbar
 

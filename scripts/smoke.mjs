@@ -8,7 +8,12 @@ const require = createRequire(import.meta.url)
 const esm = (await import('virtual-scroll')).default
 const cjs = require('virtual-scroll').default
 const named = await import('virtual-scroll')
-for (const name of ['VirtualScroll', 'VirtualSticky', 'VirtualScrollbar']) {
+for (const name of [
+    'VirtualScroll',
+    'VirtualSticky',
+    'VirtualScrollbar',
+    'NativeScroll'
+]) {
     assert.equal(typeof named[name], 'function', `ESM export ${name}`)
 }
 const legacy = require('virtual-scroll/lib/virtualscroll.js')

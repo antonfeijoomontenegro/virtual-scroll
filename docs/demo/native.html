@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>virtual-scroll demo (native scrollbar)</title>
+        <style>
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+                font:
+                    16px/1.4 system-ui,
+                    sans-serif;
+                background: #111;
+                color: #fff;
+            }
+            #content {
+                box-sizing: border-box;
+                padding: 96px 8vw 8vw;
+                will-change: transform;
+            }
+            .section {
+                margin-bottom: 48px;
+            }
+            /* position: sticky works thanks to VirtualSticky */
+            .title {
+                position: sticky;
+                top: 16px;
+                z-index: 1;
+                display: inline-block;
+                margin: 0 0 16px;
+                padding: 8px 16px;
+                border-radius: 999px;
+                background: #fff;
+                color: #111;
+                font:
+                    600 16px/1 system-ui,
+                    sans-serif;
+            }
+            .grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 24px;
+            }
+            /* rectangles standing in for images */
+            .card {
+                /* without these, aspect-ratio + stretch widens the columns */
+                align-self: start;
+                min-width: 0;
+                aspect-ratio: 4 / 3;
+                border-radius: 12px;
+                display: flex;
+                align-items: flex-end;
+                padding: 14px;
+                box-sizing: border-box;
+                font:
+                    600 28px/1 system-ui,
+                    sans-serif;
+                color: #fff9;
+            }
+            .card:nth-child(3n + 2) {
+                aspect-ratio: 3 / 4;
+            }
+            .card:nth-child(5n) {
+                aspect-ratio: 1;
+            }
+            .panel {
+                position: fixed;
+                padding: 8px 12px;
+                background: #000c;
+                color: #fff;
+                font: 12px monospace;
+                border-radius: 6px;
+                z-index: 1;
+            }
+            #hud {
+                top: 8px;
+                left: 8px;
+                white-space: pre;
+            }
+            #opts {
+                top: 8px;
+                right: 8px;
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            #text {
+                position: fixed;
+                bottom: 8px;
+                left: 8px;
+                z-index: 1;
+            }
+            #other {
+                bottom: 8px;
+                right: 8px;
+                color: #9cf;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- NativeScroll pins this element and eases it towards the native scroll -->
+        <div id="content"></div>
+        <div id="hud" class="panel"></div>
+        <label id="opts" class="panel">
+            lerp
+            <input
+                id="lerp"
+                type="range"
+                min="0.01"
+                max="1"
+                step="0.01"
+                value="0.1"
+            />
+            <output id="lerpValue">0.10</output>
+        </label>
+        <a id="other" class="panel" href="index.html">virtual scrollbar demo</a>
+        <script src="../../dist/virtual-scroll.umd.js"></script>
+        <script>
+            const content = document.getElementById('content')
+            const hud = document.getElementById('hud')
+            const lerpInput = document.getElementById('lerp')
+            const lerpValue = document.getElementById('lerpValue')
+
+            for (let section = 0; section < 4; section++) {
+                const wrap = document.createElement('div')
+                wrap.className = 'section'
+                const title = document.createElement('h2')
+                title.className = 'title'
+                title.textContent = `Section ${section + 1} (sticky)`
+                const grid = document.createElement('div')
+                grid.className = 'grid'
+                for (let n = 1; n <= 6; n++) {
+                    const i = section * 6 + n
+                    const card = document.createElement('div')
+                    card.className = 'card'
+                    card.style.background = `linear-gradient(135deg, hsl(${(i * 47) % 360} 70% 55%), hsl(${(i * 47 + 60) % 360} 70% 35%))`
+                    card.textContent = String(i).padStart(2, '0')
+                    grid.append(card)
+                }
+                wrap.append(title, grid)
+                content.append(wrap)
+            }
+
+            // native scrollbar, keyboard, anchors... + eased content
+            const scroll = new VirtualScroll.Native(content, { lerp: 0.1 })
+            // sticky elements are detected automatically
+            const sticky = new VirtualScroll.Sticky(content)
+
+            scroll.on((e) => {
+                sticky.update(e.y)
+                hud.textContent =
+                    `native scroll: ${e.scroll.toFixed(1)}\n` +
+                    `eased y: ${e.y.toFixed(1)}\n` +
+                    `progress: ${(e.progress * 100).toFixed(0)}%`
+            })
+            sticky.update(scroll.y)
+
+            lerpInput.addEventListener('input', () => {
+                scroll.lerp = Number(lerpInput.value)
+                lerpValue.textContent = scroll.lerp.toFixed(2)
+            })
+        </script>
+    </body>
+</html>
