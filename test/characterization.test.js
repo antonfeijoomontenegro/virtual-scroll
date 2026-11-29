@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import VirtualScroll from '../src/index.js'
+import VirtualScroll from '../src/index'
 import { wheel, touch, key, collect } from './helpers.js'
 
 let instances = []
@@ -180,10 +180,11 @@ describe('lifecycle', () => {
         expect(options.el).toBe(el)
     })
 
-    it('exposes passive listener options', () => {
-        expect(make().listenerOptions).toBeUndefined()
-        expect(make({ passive: true }).listenerOptions).toEqual({
-            passive: true
-        })
+    it('forwards the passive option to touch/wheel listeners', () => {
+        const spy = vi.spyOn(window, 'addEventListener')
+        make({ passive: true }).on(() => {})
+        const wheelCall = spy.mock.calls.find((c) => c[0] === 'wheel')
+        expect(wheelCall[2]).toEqual({ passive: true })
+        spy.mockRestore()
     })
 })

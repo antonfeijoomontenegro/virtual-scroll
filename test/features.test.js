@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import VirtualScroll from '../src/index.js'
+import VirtualScroll from '../src/index'
 import { wheel, touch, key, collect } from './helpers.js'
 
 let instances = []
@@ -55,14 +55,26 @@ describe('touch (1.x additions)', () => {
     })
 
     it('defaults to non-passive listeners with preventTouch', () => {
-        expect(make({ preventTouch: true }).listenerOptions).toEqual({
-            passive: false
-        })
-        expect(
-            make({ preventTouch: true, passive: true }).listenerOptions
-        ).toEqual({
+        const passiveOf = (opts) => {
+            const spy = vi.spyOn(window, 'addEventListener')
+            make(opts).on(() => {})
+            const call = spy.mock.calls.find((c) => c[0] === 'touchmove')
+            spy.mockRestore()
+            return call[2]
+        }
+        expect(passiveOf({ preventTouch: true })).toEqual({ passive: false })
+        expect(passiveOf({ preventTouch: true, passive: true })).toEqual({
             passive: true
         })
+    })
+
+    it('supports AbortSignal and validates options', () => {
+        const ac = new AbortController()
+        const ev = collect(make({ signal: ac.signal }))
+        ac.abort()
+        wheel(window, { deltaY: 1 })
+        expect(ev).toHaveLength(0)
+        expect(() => new VirtualScroll({ keyStep: NaN })).toThrow(TypeError)
     })
 })
 

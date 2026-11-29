@@ -1,36 +1,44 @@
 {
-  "name": "virtual-scroll",
-  "version": "2.2.1",
-  "description": "Custom scroll events for smooth, fake scroll",
-  "main": "lib/virtualscroll.js",
-  "source": "src/index.js",
-  "scripts": {
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "format": "prettier --write ."
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/ayamflow/virtual-scroll"
-  },
-  "keywords": [
-    "virtual",
-    "scroll",
-    "smooth"
-  ],
-  "author": "Florian Morel",
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/ayamflow/virtual-scroll/issues"
-  },
-  "homepage": "https://github.com/ayamflow/virtual-scroll",
-  "devDependencies": {
-    "happy-dom": "^21.0.4",
-    "prettier": "^3.10.1",
-    "vite": "^8.4.0",
-    "vitest": "^5.1.2"
-  },
-  "engines": {
-    "node": ">=20"
-  }
+    "name": "virtual-scroll",
+    "version": "2.2.1",
+    "description": "Custom scroll events for smooth, fake scroll",
+    "main": "lib/virtualscroll.js",
+    "source": "src/index.js",
+    "scripts": {
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "format": "prettier --write .",
+        "lint": "eslint .",
+        "typecheck": "tsc -p tsconfig.json"
+    },
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/ayamflow/virtual-scroll"
+    },
+    "keywords": [
+        "virtual",
+        "scroll",
+        "smooth"
+    ],
+    "author": "Florian Morel",
+    "license": "MIT",
+    "bugs": {
+        "url": "https://github.com/ayamflow/virtual-scroll/issues"
+    },
+    "homepage": "https://github.com/ayamflow/virtual-scroll",
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "eslint": "^10.16.0",
+        "globals": "^17.14.0",
+        "happy-dom": "^21.0.4",
+        "prettier": "^3.10.1",
+        "typescript": "^6.0.3",
+        "typescript-eslint": "^8.74.0",
+        "vite": "^8.4.0",
+        "vitest": "^5.1.2"
+    },
+    "engines": {
+        "node": ">=20"
+    },
+    "type": "module"
 }
