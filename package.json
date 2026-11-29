@@ -15,19 +15,19 @@
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/ayamflow/virtual-scroll.git"
+        "url": "git+https://github.com/antonfeijoomontenegro/virtual-scroll.git"
     },
     "keywords": [
         "virtual",
         "scroll",
         "smooth"
     ],
-    "author": "Florian Morel",
+    "author": "Feijoo-Montenegro",
     "license": "MIT",
     "bugs": {
-        "url": "https://github.com/ayamflow/virtual-scroll/issues"
+        "url": "https://github.com/antonfeijoomontenegro/virtual-scroll/issues"
     },
-    "homepage": "https://github.com/ayamflow/virtual-scroll",
+    "homepage": "https://github.com/antonfeijoomontenegro/virtual-scroll",
     "devDependencies": {
         "@eslint/js": "^10.0.1",
         "eslint": "^10.16.0",
