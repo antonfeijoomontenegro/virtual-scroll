@@ -427,6 +427,21 @@ sticky.update(scroll.y) // initial state
 - `elements` lists the detected elements. `destroy()` removes shifts and observers.
 - Options: `selector` (only these, they must still be sticky), `viewport` (element acting as the viewport; default window).
 
+### Holding a sticky element for a fixed distance
+
+By default a sticky element is released when its parent ends (native behaviour). To force it to stay stuck for exactly N px, give it a **hold**:
+
+```js
+const off = sticky.hold(title, 800) // number, or () => number (re-read on every refresh)
+off() // back to normal sticky
+```
+
+```html
+<h2 class="title" data-sticky-hold="800">…</h2>
+```
+
+Once the element reaches its sticky position it stays there while the content moves 800 px, ignoring its parent's end, and then travels with the content again. Elements without a hold behave exactly as before. The distance uses the same unit as `update(y)` (content position). If you also want the rest of the page to stand still meanwhile, combine it with a pin of the same distance.
+
 ## 8. Framework recipes
 
 ### React (client only, safe in StrictMode)
@@ -604,6 +619,7 @@ ScrollPins(container)
   .extra .length .map(scroll) .toScroll(content) .destroy()
 
 VirtualSticky(container, {selector, viewport})
+  .hold(el, distance | () => distance) -> off   // or data-sticky-hold="px"
   .update(y) .refresh() .elements .destroy()
 
 VirtualScrollbar({onScroll, parent, minThumbHeight})

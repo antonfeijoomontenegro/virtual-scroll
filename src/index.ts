@@ -16,7 +16,7 @@ export type {
 export { VirtualScrollbar } from './scrollbar'
 export type { VirtualScrollbarOptions } from './scrollbar'
 export { VirtualSticky } from './sticky'
-export type { VirtualStickyOptions } from './sticky'
+export type { VirtualStickyOptions, StickyHold } from './sticky'
 export type { VirtualScrollCallback, VirtualScrollEvent, VirtualScrollOptions }
 
 const DEFAULTS = {

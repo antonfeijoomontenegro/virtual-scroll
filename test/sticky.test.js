@@ -136,3 +136,41 @@ describe('VirtualSticky', () => {
         expect(sticky.elements).toHaveLength(0)
     })
 })
+
+describe('VirtualSticky hold', () => {
+    // header: natural top 0, top inset 20 -> sticks from scroll 0 on
+    it('keeps the element stuck for the given distance, then releases it', () => {
+        sticky = new VirtualSticky(container)
+        sticky.hold(header, 300)
+        scrollTo(100)
+        expect(shiftOf(header)).toBe(120)
+        scrollTo(320)
+        expect(shiftOf(header)).toBe(300)
+        // released: travels with the content (shift stays at the hold distance)
+        scrollTo(900)
+        expect(shiftOf(header)).toBe(300)
+    })
+
+    it('ignores the parent end while held', () => {
+        sticky = new VirtualSticky(container)
+        // without hold the header is released at 950 (parent 1000 - height 50)
+        scrollTo(1200)
+        expect(shiftOf(header)).toBe(950)
+        sticky.hold(header, 1500)
+        scrollTo(1200)
+        expect(shiftOf(header)).toBe(1220)
+    })
+
+    it('reads data-sticky-hold, functions and can be removed', () => {
+        header.setAttribute('data-sticky-hold', '100')
+        sticky = new VirtualSticky(container)
+        scrollTo(400)
+        expect(shiftOf(header)).toBe(100)
+        const off = sticky.hold(header, () => 200)
+        scrollTo(400)
+        expect(shiftOf(header)).toBe(200)
+        off()
+        scrollTo(400)
+        expect(shiftOf(header)).toBe(100)
+    })
+})

@@ -11,6 +11,11 @@ export interface VirtualStickyOptions {
     viewport?: HTMLElement
 }
 
+/** Distance in px (or a function returning it, evaluated on every refresh). */
+export type StickyHold = number | (() => number)
+
+const HOLD_ATTRIBUTE = 'data-sticky-hold'
+
 interface Item {
     el: HTMLElement
     /** `top` / `bottom` insets in px, `null` when `auto`. */
@@ -22,6 +27,8 @@ interface Item {
     parentTop: number
     parentBottom: number
     applied: number
+    /** Max distance the element is held, `null` = natural sticky behaviour. */
+    hold: number | null
 }
 
 const px = (value: string) => {
@@ -52,6 +59,7 @@ export class VirtualSticky {
     #container: HTMLElement
     #options: VirtualStickyOptions
     #items: Item[] = []
+    #holds = new Map<HTMLElement, StickyHold>()
     #y = 0
     /** Container position in the viewport when y is 0. */
     #origin = 0
@@ -75,6 +83,29 @@ export class VirtualSticky {
     /** The sticky elements currently being handled. */
     get elements(): readonly HTMLElement[] {
         return this.#items.map((item) => item.el)
+    }
+
+    /**
+     * Keep a sticky element stuck for exactly `distance` px of scroll, no
+     * matter how tall its parent is. Once stuck, it stays put while the
+     * content moves `distance` px and then travels with the content again.
+     * Without a hold the element behaves like native sticky (it is released
+     * when its parent ends). The same can be set in HTML with
+     * `data-sticky-hold="800"`. Returns a function that removes the hold.
+     *
+     * The distance is measured in the same unit as `update(y)` (content
+     * position). Pass a function if it depends on layout; it is read on every
+     * `refresh()`.
+     */
+    hold(el: HTMLElement, distance: StickyHold): () => void {
+        this.#holds.set(el, distance)
+        this.refresh()
+        return () => {
+            if (this.#holds.get(el) === distance) {
+                this.#holds.delete(el)
+                this.refresh()
+            }
+        }
     }
 
     /**
@@ -127,6 +158,12 @@ export class VirtualSticky {
                 (px(parentStyle.borderBottomWidth) ?? 0) -
                 (px(parentStyle.paddingBottom) ?? 0)
 
+            const configured =
+                this.#holds.get(el) ?? el.getAttribute(HOLD_ATTRIBUTE)
+            const raw =
+                typeof configured === 'function' ? configured() : configured
+            const hold = raw == null || raw === '' ? NaN : Number(raw)
+
             this.#items.push({
                 el,
                 top: px(style.top),
@@ -135,7 +172,8 @@ export class VirtualSticky {
                 offset: rect.top - containerRect.top,
                 parentTop,
                 parentBottom,
-                applied: 0
+                applied: 0,
+                hold: Number.isFinite(hold) ? Math.max(0, hold) : null
             })
             el.style.willChange = 'transform'
         }
@@ -161,6 +199,16 @@ export class VirtualSticky {
             if (item.top !== null) top = Math.max(top, viewportTop + item.top)
             if (item.bottom !== null) {
                 top = Math.min(top, viewportBottom - item.bottom - item.height)
+            }
+
+            if (item.hold !== null) {
+                // held for a fixed distance: the parent does not release it
+                const shift = Math.max(
+                    -item.hold,
+                    Math.min(item.hold, top - naturalTop)
+                )
+                this.#apply(item, shift)
+                continue
             }
 
             // never leave the parent's content box

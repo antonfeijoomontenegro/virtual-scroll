@@ -152,6 +152,8 @@
                 const title = document.createElement('h2')
                 title.className = 'title'
                 title.textContent = `Section ${section + 1} (sticky)`
+                // the first title stays stuck for 1200px, beyond its section
+                if (section === 0) title.dataset.stickyHold = '1200'
                 const grid = document.createElement('div')
                 grid.className = 'grid'
                 for (let n = 1; n <= 6; n++) {
