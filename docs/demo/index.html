@@ -30,10 +30,20 @@
                 white-space: pre;
                 border-radius: 6px;
             }
-            input {
+            #text {
                 position: fixed;
                 bottom: 8px;
                 left: 8px;
+            }
+            #opts {
+                position: fixed;
+                top: 8px;
+                right: 8px;
+                padding: 6px 10px;
+                background: #000c;
+                color: #fff;
+                font: 12px monospace;
+                border-radius: 6px;
             }
             p {
                 margin: 0;
@@ -48,13 +58,14 @@
             </p>
         </div>
         <div id="hud"></div>
-        <input placeholder="typing here does not scroll" />
+        <label id="opts"
+            ><input id="smooth" type="checkbox" /> smooth (0.1)</label
+        >
+        <input id="text" placeholder="typing here does not scroll" />
         <script src="../../dist/virtual-scroll.umd.js"></script>
         <script>
             const content = document.getElementById('content')
             const hud = document.getElementById('hud')
-            const vs = new VirtualScroll({ preventTouch: true })
-
             // The library only reports input; limits belong to the consumer,
             // and they change whenever the viewport or content size changes.
             const max = () => Math.max(0, content.offsetHeight - innerHeight)
@@ -71,11 +82,21 @@
                 hud.textContent = `${info}\ny: ${y.toFixed(1)}`
             }
 
-            vs.on((e) => {
-                y += e.deltaY
-                atEnd = false
-                render(`type: ${e.type}\ndeltaY: ${e.deltaY.toFixed(1)}`)
-            })
+            let vs
+            function start(smooth) {
+                if (vs) vs.destroy()
+                vs = new VirtualScroll({ preventTouch: true, smooth })
+                vs.on((e) => {
+                    y += e.deltaY
+                    atEnd = false
+                    render(`type: ${e.type}\ndeltaY: ${e.deltaY.toFixed(1)}`)
+                })
+            }
+            const smoothInput = document.getElementById('smooth')
+            smoothInput.addEventListener('change', () =>
+                start(smoothInput.checked ? 0.1 : false)
+            )
+            start(false)
 
             addEventListener('resize', () => render('type: resize'))
         </script>

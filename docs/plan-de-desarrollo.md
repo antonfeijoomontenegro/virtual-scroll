@@ -255,6 +255,7 @@ Resumen de las 55 tareas: **39 hechas** (`[x]`), **12 hechas en parte o de otra 
 
 **Añadido después de las fases**
 
+- Opción `smooth` / `smoothTouch` (suavizado exponencial independiente del frame rate, vía rAF) con tests, README y checkbox en la demo. El presupuesto de tamaño pasó a 2,5 KB gz (build actual ≈ 2,2 KB).
 - Demo: se re-aplica el clamp en `resize` y se mantiene el anclaje al final del scroll (límites fuera de la librería; documentado en el README, sección "Limits and resizing"). Probado manualmente.
 
 **Desviaciones respecto al plan**

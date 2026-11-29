@@ -28,6 +28,15 @@ export interface VirtualScrollOptions {
     pageOffset?: number
     /** Also react to PageUp/PageDown. Default true. */
     useExtendedKeys?: boolean
+    /**
+     * Smooth the wheel and keyboard input. `true` uses 0.1; a number between 0 and 1
+     * is the share of the remaining distance released each 60 Hz frame
+     * (lower = smoother and slower, `1` = no smoothing). Events are then emitted
+     * once per animation frame. Default false.
+     */
+    smooth?: boolean | number
+    /** Also smooth touch input (usually you want touch to follow the finger). Default false. */
+    smoothTouch?: boolean
     /** Where to listen for `keydown`. Defaults to `document`. */
     keyboardTarget?: HTMLElement | Document | Window
     /** CSS selector of targets whose key presses are ignored. */

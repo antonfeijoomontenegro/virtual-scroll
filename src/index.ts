@@ -18,9 +18,15 @@ const DEFAULTS = {
     ignoreCtrlWheel: true,
     pageOffset: 40,
     useExtendedKeys: true,
+    smoothTouch: false,
     ignoreKeyboardTargets:
         'input, textarea, select, [contenteditable=""], [contenteditable="true"]'
 }
+
+/** Factor used when `smooth: true`. */
+const DEFAULT_SMOOTH = 0.1
+const FRAME_MS = 1000 / 60
+const EPSILON = 0.1
 
 const NUMERIC = [
     'mouseMultiplier',
@@ -62,6 +68,15 @@ export class VirtualScroll {
     #touchStart: { x: number; y: number } = { x: 0, y: 0 }
     #touchId: number | null = null
     #listenerOptions: AddEventListenerOptions | undefined
+    #smooth = 0
+    #remainingX = 0
+    #remainingY = 0
+    #frame: number | null = null
+    #lastTime = 0
+    #last: {
+        e: VirtualScrollEvent['originalEvent']
+        type: VirtualScrollEvent['type']
+    } | null = null
 
     constructor(options?: VirtualScrollOptions) {
         const { el, signal, ...rest } = options || {}
@@ -75,6 +90,18 @@ export class VirtualScroll {
                     `VirtualScroll: option "${key}" must be a finite number`
                 )
             }
+        }
+
+        const { smooth } = this.#options
+        if (smooth === true) {
+            this.#smooth = DEFAULT_SMOOTH
+        } else if (typeof smooth === 'number') {
+            if (!(smooth >= 0 && smooth <= 1)) {
+                throw new TypeError(
+                    'VirtualScroll: option "smooth" must be a boolean or a number between 0 and 1'
+                )
+            }
+            this.#smooth = smooth
         }
 
         const { passive, preventTouch } = this.#options
@@ -99,14 +126,38 @@ export class VirtualScroll {
         e: VirtualScrollEvent['originalEvent'],
         type: VirtualScrollEvent['type']
     ) {
-        this.#x += this.#deltaX
-        this.#y += this.#deltaY
+        if (
+            this.#smooth > 0 &&
+            (type !== 'touch' || this.#options.smoothTouch)
+        ) {
+            // accumulate the distance and release it over the next frames
+            this.#remainingX += this.#deltaX
+            this.#remainingY += this.#deltaY
+            this.#last = { e, type }
+            if (this.#frame === null) {
+                this.#lastTime = 0
+                this.#frame = requestAnimationFrame(this.#tick)
+            }
+            return
+        }
+
+        this.#emit(this.#deltaX, this.#deltaY, e, type)
+    }
+
+    #emit(
+        deltaX: number,
+        deltaY: number,
+        e: VirtualScrollEvent['originalEvent'],
+        type: VirtualScrollEvent['type']
+    ) {
+        this.#x += deltaX
+        this.#y += deltaY
 
         const event: VirtualScrollEvent = {
             x: this.#x,
             y: this.#y,
-            deltaX: this.#deltaX,
-            deltaY: this.#deltaY,
+            deltaX,
+            deltaY,
             type,
             target: e.target,
             originalEvent: e
@@ -118,6 +169,40 @@ export class VirtualScroll {
                 listener.cb.call(listener.ctx, event)
             }
         }
+    }
+
+    #tick = (time: number) => {
+        this.#frame = null
+        const last = this.#last
+        if (!last) return
+
+        // frame-rate independent easing: same feel at 60, 120 or 144 Hz
+        const dt = this.#lastTime
+            ? Math.min(time - this.#lastTime, 100)
+            : FRAME_MS
+        this.#lastTime = time
+        const k = 1 - Math.pow(1 - this.#smooth, dt / FRAME_MS)
+
+        let dx = this.#remainingX * k
+        let dy = this.#remainingY * k
+        // release whatever is left once it is imperceptible
+        if (Math.abs(this.#remainingX) < EPSILON) dx = this.#remainingX
+        if (Math.abs(this.#remainingY) < EPSILON) dy = this.#remainingY
+        this.#remainingX -= dx
+        this.#remainingY -= dy
+
+        const done = this.#remainingX === 0 && this.#remainingY === 0
+        if (!done) this.#frame = requestAnimationFrame(this.#tick)
+        else this.#last = null
+
+        this.#emit(dx, dy, last.e, last.type)
+    }
+
+    #cancelSmooth() {
+        if (this.#frame !== null) cancelAnimationFrame(this.#frame)
+        this.#frame = null
+        this.#remainingX = this.#remainingY = 0
+        this.#last = null
     }
 
     #onWheel = (e: WheelEvent) => {
@@ -262,6 +347,7 @@ export class VirtualScroll {
         }
         this.#domListeners = []
         this.#touchId = null
+        this.#cancelSmooth()
     }
 
     /** Subscribe to scroll events. Returns a function that unsubscribes. */
@@ -281,6 +367,7 @@ export class VirtualScroll {
 
     /** Reset the accumulated `x`/`y` values. */
     reset(x = 0, y = 0): void {
+        this.#cancelSmooth()
         this.#x = x
         this.#y = y
     }

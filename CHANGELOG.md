@@ -24,5 +24,7 @@ See [docs/migracion-v3.md](docs/migracion-v3.md) for the full migration guide.
 
 ### Added
 
+- `smooth` / `smoothTouch` options: frame-rate independent smooth scrolling for wheel and keyboard (and optionally touch).
+
 - Type definitions, named export, `type`/`target` in events, `reset()`, `signal`, `on()` returns an unsubscribe function, `lineHeight`, `pageOffset`, `keyboardTarget`, `ignoreKeyboardTargets`, `ignoreCtrlWheel`, `shouldPreventTouch`.
 - Zero runtime dependencies.

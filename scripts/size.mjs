@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 
-const LIMIT = 2048 // bytes, gzipped
+const LIMIT = 2560 // bytes, gzipped
 const size = gzipSync(readFileSync('dist/virtual-scroll.umd.js')).length
 console.log(`virtual-scroll.umd.js: ${size} B gzipped (limit ${LIMIT} B)`)
 if (size > LIMIT) {
