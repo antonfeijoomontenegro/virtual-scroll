@@ -140,6 +140,18 @@ export class ScrollPins {
         return Math.max(0, scroll - frozen)
     }
 
+    /**
+     * Inverse of `map()`: the scroll position at which `content` (a position in
+     * content space) sits at the top of the viewport. Use it to scroll to an
+     * element when pins add extra distance.
+     */
+    toScroll(content: number): number {
+        let extra = 0
+        for (const pin of this.#pins)
+            if (pin.start < content) extra += pin.distance
+        return content + extra
+    }
+
     /** Remove every pin. */
     destroy(): void {
         this.#pins = []

@@ -1,7 +1,7 @@
 {
     "name": "virtual-scroll",
     "version": "3.0.0-rc.0",
-    "description": "Custom scroll events for smooth, fake scroll",
+    "description": "Smooth, virtual and native-scrollbar scrolling toolkit: scroll events, smoothing, sticky, scrollbar and pinned sections",
     "scripts": {
         "test": "vitest run",
         "test:watch": "vitest",
@@ -11,7 +11,8 @@
         "build": "tsup",
         "size": "node scripts/size.mjs",
         "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build",
-        "smoke": "node scripts/smoke.mjs"
+        "smoke": "node scripts/smoke.mjs",
+        "prepare": "npm run build"
     },
     "repository": {
         "type": "git",
@@ -20,7 +21,12 @@
     "keywords": [
         "virtual",
         "scroll",
-        "smooth"
+        "smooth",
+        "smooth-scroll",
+        "lerp",
+        "sticky",
+        "pin",
+        "scrollbar"
     ],
     "author": "Feijoo-Montenegro",
     "license": "MIT",
@@ -51,7 +57,10 @@
     "jsdelivr": "./dist/virtual-scroll.umd.js",
     "sideEffects": false,
     "files": [
-        "dist"
+        "dist",
+        "docs/GUIDE.md",
+        "docs/migracion-v3.md",
+        "docs/demo"
     ],
     "exports": {
         ".": {

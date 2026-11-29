@@ -197,6 +197,24 @@ export class NativeScroll {
         }
     }
 
+    /**
+     * Scroll so that `element` sits `offset` px below the top of the viewport.
+     * Takes the pins into account. Native `#hash` links, find-in-page and
+     * keyboard focus cannot scroll fixed content, so use this for them.
+     */
+    scrollToElement(
+        element: HTMLElement,
+        { offset = 0, immediate = false } = {}
+    ): void {
+        // both rects include the same transform, so the difference is the layout offset
+        const top =
+            element.getBoundingClientRect().top -
+            this.#content.getBoundingClientRect().top
+        this.scrollTo(this.#pins.toScroll(Math.max(0, top - offset)), {
+            immediate
+        })
+    }
+
     /** Re-measure the content. Called automatically on resize. */
     refresh(): void {
         this.#measure()

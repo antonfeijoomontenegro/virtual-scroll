@@ -259,6 +259,7 @@ Resumen de las 55 tareas: **39 hechas** (`[x]`), **12 hechas en parte o de otra 
 - `VirtualSticky` (helper que emula `position: sticky` con transforms, con auto-detección de elementos) y `VirtualScrollbar` (barra de scroll visible y arrastrable), ambos con tests, README y demo (secciones con título sticky y barra). Presupuesto de tamaño del build IIFE: 5 KB gz (núcleo ≈ 2,2 KB; los helpers hacen tree-shaking en ESM).
 - `NativeScroll`: versión con la barra de scroll nativa (contenido `fixed` que sigue con lerp la posición del scroll nativo; spacer invisible para la altura; `scrollTo`, `lerp` editable, respeta `prefers-reduced-motion`), con tests, README y `docs/demo/native.html`.
 - `ScrollPins` / `NativeScroll#pin()`: secciones ancladas (el contenido se congela durante X px de scroll al llegar arriba el elemento y la altura total crece X, con varios pins y `onUpdate(progress)`), con tests, README y sección horizontal en ambas demos.
+- `docs/GUIDE.md` (guía completa para desarrolladores y agentes, incluida en el paquete), `scrollToElement()`/`toScroll()` y script `prepare` para instalar desde git. Se corrigió una afirmación errónea del README: con `NativeScroll` los anclas, buscar en la página y el foco con Tab no hacen scroll solos (contenido `fixed`).
 - Demo: se re-aplica el clamp en `resize` y se mantiene el anclaje al final del scroll (límites fuera de la librería; documentado en el README, sección "Limits and resizing"). Probado manualmente.
 
 **Desviaciones respecto al plan**

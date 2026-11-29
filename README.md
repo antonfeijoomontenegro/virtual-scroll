@@ -9,6 +9,8 @@ Inspired by Bartek Drozdz's [VirtualScroll](http://www.everyday3d.com/blog/index
 - Several instances on different elements
 - Arrow keys, Space/Shift+Space and PageUp/PageDown, ignored inside form fields
 
+> **Full documentation (usage, API, recipes, troubleshooting): [`docs/GUIDE.md`](docs/GUIDE.md).** It is written to be read by developers and AI coding agents alike; after `npm i` it lives at `node_modules/virtual-scroll/docs/GUIDE.md`.
+
 > Upgrading from 2.x? Read the [migration guide](docs/migracion-v3.md).
 
 ## Install
@@ -102,7 +104,7 @@ With `smooth` on, the input distance is accumulated and released over the follow
 
 ## Native scrollbar version (`NativeScroll`)
 
-The classes above intercept input and fake the scrolling. `NativeScroll` does the opposite: the page scrolls **natively** (scrollbar, keyboard, find-in-page, anchors, touch momentum and accessibility all keep working) and your content, pinned with `position: fixed`, chases the native position with a lerp.
+The classes above intercept input and fake the scrolling. `NativeScroll` does the opposite: the page scrolls **natively** (the real scrollbar, keyboard scrolling and touch momentum keep working) and your content, pinned with `position: fixed`, chases the native position with a lerp.
 
 ```js
 import { NativeScroll } from 'virtual-scroll'
@@ -114,6 +116,7 @@ scroll.on(({ y, progress }) => {
 
 scroll.scrollTo(800) // native scroll jumps, content eases to it
 scroll.scrollTo(0, { immediate: true })
+scroll.scrollToElement(section, { offset: 80 }) // pin-aware
 scroll.lerp = 0.2 // can be changed at any time
 ```
 
@@ -129,6 +132,7 @@ Events (`on(cb)`, returns an unsubscribe function): `{ y, deltaY, scroll, progre
 
 Notes:
 
+- Because the content is `position: fixed`, the browser can't scroll it into view: `#hash` links, find-in-page and Tab focus don't scroll by themselves. Use `scroll.scrollToElement(el)` (recipes in the [guide](docs/GUIDE.md)).
 - Window scroll only. Set `box-sizing: border-box` if the content has horizontal padding, since it gets `width: 100%`.
 - Content height changes and window resizes are picked up automatically; the content never shows anything beyond the end.
 - Don't combine it with CSS `scroll-behavior: smooth` (two easings fight each other).

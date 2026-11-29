@@ -24,6 +24,9 @@ See [docs/migracion-v3.md](docs/migracion-v3.md) for the full migration guide.
 
 ### Added
 
+- `NativeScroll#scrollToElement()` and `ScrollPins#toScroll()`.
+- `docs/GUIDE.md`: complete usage guide shipped with the package; `prepare` script so installs from git build `dist/`.
+
 - `ScrollPins` and `NativeScroll#pin()`: freeze the page for a scroll distance when an element reaches the top (the scroll height grows by that distance), with progress callbacks.
 
 - `NativeScroll`: smooth scrolling that keeps the native scrollbar (fixed content eased with a frame-rate independent lerp towards the native scroll).

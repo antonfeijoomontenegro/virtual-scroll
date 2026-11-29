@@ -104,6 +104,20 @@ describe('ScrollPins', () => {
         expect(pins.map(1900)).toBe(1900)
     })
 
+    it('toScroll() is the inverse of map()', () => {
+        const pins = new ScrollPins(container)
+        pins.add(a, { distance: 600 }) // starts at 1000
+        pins.add(b, { distance: 300 }) // starts at 1800
+        expect(pins.toScroll(500)).toBe(500)
+        expect(pins.toScroll(1000)).toBe(1000) // arrives at the beginning of the pin
+        expect(pins.toScroll(1100)).toBe(1700)
+        expect(pins.toScroll(1800)).toBe(2400) // beginning of the second pin
+        expect(pins.toScroll(1900)).toBe(2800)
+        for (const content of [0, 500, 1000, 1100, 1800, 1900, 2000]) {
+            expect(pins.map(pins.toScroll(content))).toBe(content)
+        }
+    })
+
     it('remove() and the returned function drop a pin', () => {
         const pins = new ScrollPins(container)
         const off = pins.add(a, { distance: 600 })
@@ -180,6 +194,22 @@ describe('NativeScroll with pins', () => {
         scrollNative(2100) // the very end of the page
         expect(native.y).toBe(-1500) // = content height - viewport
         expect(content.style.transform).toBe('translate3d(0, -1500px, 0)')
+    })
+
+    it('scrollToElement() accounts for the pins', () => {
+        native.pin(a, { distance: 600 })
+        native.scrollToElement(a)
+        expect(window.scrollTo).toHaveBeenLastCalledWith(0, 1000)
+        const c = element('a')
+        tops.c = 1100
+        c.getBoundingClientRect = () => rect(tops.c)
+        native.scrollToElement(c)
+        expect(window.scrollTo).toHaveBeenLastCalledWith(0, 1700)
+        // 100 below the top means the content is at 1000: exactly the pin start
+        native.scrollToElement(c, { offset: 100 })
+        expect(window.scrollTo).toHaveBeenLastCalledWith(0, 1000)
+        native.scrollToElement(c, { offset: 50 })
+        expect(window.scrollTo).toHaveBeenLastCalledWith(0, 1650)
     })
 
     it('pins can be removed again', () => {
