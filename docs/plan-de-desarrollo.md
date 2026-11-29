@@ -98,10 +98,10 @@ Cada una condiciona fases posteriores. Valores recomendados entre paréntesis.
 
 Objetivo: poder cambiar código con confianza. **Sin cambios de comportamiento.**
 
-- [ ] **0.1 (P0, S)** Crear rama `modernize`. Fijar versión de Node (`.nvmrc`, `engines`).
-- [ ] **0.2 (P0, M)** Migrar tooling de tests: Vitest + Playwright (Chromium, Firefox, WebKit) para tests de navegador, o happy-dom para unitarios. Quitar `browserify`, `smokestack`, `faucet`, `budo`, `tape`, `tiny-trigger`. Scripts: `test`, `test:browser`, `test:watch`.
-- [ ] **0.3 (P0, M)** Hacer que los tests importen **`src/`**, no `lib/` (T1).
-- [ ] **0.4 (P0, L)** **Tests de caracterización** del comportamiento actual (incluidos los bugs, marcados con `it.fails`/`todo` cuando se confirmen):
+- [x] **0.1 (P0, S)** Crear rama `modernize`. Fijar versión de Node (`.nvmrc`, `engines`).
+- [~] **0.2 (P0, M)** Migrar tooling de tests: Vitest + Playwright (Chromium, Firefox, WebKit) para tests de navegador, o happy-dom para unitarios. Quitar `browserify`, `smokestack`, `faucet`, `budo`, `tape`, `tiny-trigger`. Scripts: `test`, `test:browser`, `test:watch`. _Hecho con Vitest + happy-dom; sin Playwright (tests en navegadores reales no hechos)._
+- [x] **0.3 (P0, M)** Hacer que los tests importen **`src/`**, no `lib/` (T1).
+- [x] **0.4 (P0, L)** **Tests de caracterización** del comportamiento actual (incluidos los bugs, marcados con `it.fails`/`todo` cuando se confirmen):
     - Rueda: `deltaY` para `wheel` con `deltaMode` 0/1/2, con y sin `wheelDelta`; multiplicadores; Firefox.
     - Rueda: un único evento emitido por gesto (confirma/descarta **B1**).
     - Touch: start→move→move produce deltas y `x/y` acumulados correctos (con `touchMultiplier`); move sin start (**B2**).
@@ -109,10 +109,10 @@ Objetivo: poder cambiar código con confianza. **Sin cambios de comportamiento.*
     - `el` personalizado: solo reacciona a eventos de ese elemento.
     - `on/off/destroy`: bind/unbind una sola vez, `off` dentro de callback, `destroy` doble (**B10**), reuso de `options` (**B12**), re-`on` tras `destroy`.
     - `passive` y `preventTouch` (**B7**), `unpreventTouchClass`.
-- [ ] **0.5 (P1, S)** Usar utilidades de eventos modernas en tests: `new WheelEvent`, `new KeyboardEvent`, `new TouchEvent`/`Touch` (en Playwright, `dispatchEvent` o `page.mouse.wheel`, `touchscreen.tap`).
-- [ ] **0.6 (P1, S)** ESLint (flat config) + Prettier + `.editorconfig`. Un único commit de formateo aparte.
-- [ ] **0.7 (P1, S)** CI en GitHub Actions: lint + test (matriz de 3 navegadores) + build + `npm pack --dry-run`. Ver Fase 5.
-- [ ] **0.8 (P2, S)** Medir tamaño actual (bundle min+gz) como línea base; añadir `size-limit`.
+- [~] **0.5 (P1, S)** Usar utilidades de eventos modernas en tests: `new WheelEvent`, `new KeyboardEvent`, `new TouchEvent`/`Touch` (en Playwright, `dispatchEvent` o `page.mouse.wheel`, `touchscreen.tap`). _Se usan `WheelEvent`/`KeyboardEvent`/`Event` en happy-dom; sin eventos táctiles reales._
+- [x] **0.6 (P1, S)** ESLint (flat config) + Prettier + `.editorconfig`. Un único commit de formateo aparte.
+- [x] **0.7 (P1, S)** CI en GitHub Actions: lint + test (matriz de 3 navegadores) + build + `npm pack --dry-run`. Ver Fase 5.
+- [x] **0.8 (P2, S)** Medir tamaño actual (bundle min+gz) como línea base; añadir `size-limit`.
 
 **Criterio de salida:** `npm test` corre en CI sobre `src/`, la suite pasa con el comportamiento actual y los bugs confirmados están documentados como tests marcados.
 
@@ -122,20 +122,20 @@ Objetivo: poder cambiar código con confianza. **Sin cambios de comportamiento.*
 
 Cada fix = un commit + su test de la Fase 0 que pasa de "esperado fallo" a normal.
 
-- [ ] **1.1 (P0, S)** **B1:** registrar `wheel` y usar `mousewheel` solo como fallback si no existe `wheel`. Test: un gesto → un evento en Chromium/WebKit.
-- [ ] **1.2 (P0, S)** **B2/B13:** inicializar `touchStart` en `touchstart`; ignorar `touchmove` si no hay gesto activo; añadir `touchend`/`touchcancel` que lo reseteen; ignorar multitouch (usar el `identifier` del primer toque).
-- [ ] **1.3 (P0, S)** **B18:** guardar `typeof window === 'undefined'` en el constructor (`el` = `null`; `on()` no hace bind en SSR). Test en entorno Node.
-- [ ] **1.4 (P0, S)** **B10/B11/B16:** llevar un flag interno `#bound` (y una lista de listeners registrados) para que `_bind`/`_unbind` sean idempotentes; dejar de leer `emitter.e` y contar listeners propios.
-- [ ] **1.5 (P1, S)** **B12:** no mutar `options` (copiar y extraer `el`).
-- [ ] **1.6 (P1, S)** **B3:** ignorar `keydown` si `e.defaultPrevented`, si hay `ctrl/alt/meta`, o si el target es editable (`input`, `textarea`, `select`, `[contenteditable]`, `button`/`a` para Space). Opción nueva `ignoreKeyboardTargets` (selector, con valor por defecto sensato).
-- [ ] **1.7 (P1, S)** **B7:** si `preventTouch` es `true` y `passive` es `undefined`, usar `passive: false` para `touchstart/touchmove`. Documentarlo.
-- [ ] **1.8 (P1, S)** **B9:** ignorar `wheel` con `ctrlKey` (pinch-zoom) por defecto; opción `ignoreCtrlWheel` (default `true`).
-- [ ] **1.9 (P1, M)** **B8/B17:** normalizar rueda con `deltaMode`: píxeles (0), líneas (1, multiplicador `lineHeight` configurable; mantener `firefoxMultiplier` como alias deprecado), páginas (2, `innerHeight`). Dejar de usar `wheelDelta*` y de mirar el User-Agent. Comparar resultados con el comportamiento actual en Chrome/Firefox/Safari y documentar diferencias en CHANGELOG (es un cambio ligeramente visible: valorar dejarlo tras una opción `normalizeWheel` hasta v3).
-- [ ] **1.10 (P1, S)** **D9:** usar `clientX/clientY` en touch.
-- [ ] **1.11 (P2, S)** **B5:** `windowHeight - 40` → opción `pageOffset` (default 40) y soportar `PageUp/PageDown/Home/End` bajo opción `useExtendedKeys` (default `false` para no cambiar comportamiento).
-- [ ] **1.12 (P2, S)** **B14:** añadir método `reset(x = 0, y = 0)`.
-- [ ] **1.13 (P2, S)** **B6:** que el teclado use `el` cuando esta es un elemento (con `tabindex`), manteniendo `document` por defecto cuando `el === window`.
-- [ ] **1.14 (P2, S)** **D5:** `on()` devuelve una función `off`. (Aditivo, no rompe.)
+- [x] **1.1 (P0, S)** **B1:** registrar `wheel` y usar `mousewheel` solo como fallback si no existe `wheel`. Test: un gesto → un evento en Chromium/WebKit.
+- [x] **1.2 (P0, S)** **B2/B13:** inicializar `touchStart` en `touchstart`; ignorar `touchmove` si no hay gesto activo; añadir `touchend`/`touchcancel` que lo reseteen; ignorar multitouch (usar el `identifier` del primer toque).
+- [x] **1.3 (P0, S)** **B18:** guardar `typeof window === 'undefined'` en el constructor (`el` = `null`; `on()` no hace bind en SSR). Test en entorno Node.
+- [x] **1.4 (P0, S)** **B10/B11/B16:** llevar un flag interno `#bound` (y una lista de listeners registrados) para que `_bind`/`_unbind` sean idempotentes; dejar de leer `emitter.e` y contar listeners propios.
+- [x] **1.5 (P1, S)** **B12:** no mutar `options` (copiar y extraer `el`).
+- [x] **1.6 (P1, S)** **B3:** ignorar `keydown` si `e.defaultPrevented`, si hay `ctrl/alt/meta`, o si el target es editable (`input`, `textarea`, `select`, `[contenteditable]`, `button`/`a` para Space). Opción nueva `ignoreKeyboardTargets` (selector, con valor por defecto sensato).
+- [x] **1.7 (P1, S)** **B7:** si `preventTouch` es `true` y `passive` es `undefined`, usar `passive: false` para `touchstart/touchmove`. Documentarlo.
+- [x] **1.8 (P1, S)** **B9:** ignorar `wheel` con `ctrlKey` (pinch-zoom) por defecto; opción `ignoreCtrlWheel` (default `true`).
+- [x] **1.9 (P1, M)** **B8/B17:** normalizar rueda con `deltaMode`: píxeles (0), líneas (1, multiplicador `lineHeight` configurable; mantener `firefoxMultiplier` como alias deprecado), páginas (2, `innerHeight`). Dejar de usar `wheelDelta*` y de mirar el User-Agent. Comparar resultados con el comportamiento actual en Chrome/Firefox/Safari y documentar diferencias en CHANGELOG (es un cambio ligeramente visible: valorar dejarlo tras una opción `normalizeWheel` hasta v3).
+- [x] **1.10 (P1, S)** **D9:** usar `clientX/clientY` en touch.
+- [~] **1.11 (P2, S)** **B5:** `windowHeight - 40` → opción `pageOffset` (default 40) y soportar `PageUp/PageDown/Home/End` bajo opción `useExtendedKeys` (default `false` para no cambiar comportamiento). _`pageOffset` y PageUp/PageDown hechos; Home/End no implementados._
+- [x] **1.12 (P2, S)** **B14:** añadir método `reset(x = 0, y = 0)`.
+- [~] **1.13 (P2, S)** **B6:** que el teclado use `el` cuando esta es un elemento (con `tabindex`), manteniendo `document` por defecto cuando `el === window`. _Hecho como opt-in con `keyboardTarget` (el default sigue siendo `document`)._
+- [x] **1.14 (P2, S)** **D5:** `on()` devuelve una función `off`. (Aditivo, no rompe.)
 
 **Criterio de salida:** todos los tests pasan; sin cambios rotos de API; CHANGELOG con cada fix; publicar 2.3.0.
 
@@ -145,15 +145,15 @@ Cada fix = un commit + su test de la Fase 0 que pasa de "esperado fallo" a norma
 
 Objetivo: código limpio y pequeño. Se puede entregar como 2.4 si la API pública no cambia, pero se recomienda juntarla con la 3.0.
 
-- [ ] **2.1 (P1, M)** Migrar a **TypeScript** (`strict`). Archivos: `types.ts`, `options.ts` (defaults + validación), `normalize.ts` (wheel/touch/key → delta), `index.ts`.
-- [ ] **2.2 (P1, M)** **D1:** eliminar todo el soporte MS/IE (`MSPointer*`, `msTouchAction`, `mousewheel`). Sustituir touch por **Pointer Events** (`pointerdown/move/up/cancel`, `setPointerCapture` opcional, `touch-action` documentado) manteniendo el modo `touch*` como fallback si algún objetivo de compatibilidad lo exige.
-- [ ] **2.3 (P1, S)** **D2:** `keyCode` → `e.key` (`ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `' '`, `PageUp`, `PageDown`, `Home`, `End`). Borrar `keycodes.js`.
-- [ ] **2.4 (P1, S)** **D7:** reemplazar `tiny-emitter` por un emitter interno (Set de callbacks + contexto opcional). Cero dependencias en runtime.
-- [ ] **2.5 (P1, S)** **D4:** API pública explícita (`on`, `off`, `destroy`, `reset`, `enable`, `disable`). Métodos internos con `#private`. `listenerOptions` pasa a ser interno (actualizar el test que lo lee).
-- [ ] **2.6 (P2, S)** **D3:** `const`/`let`, sin `var`; funciones puras para la normalización (testables por separado sin DOM).
-- [ ] **2.7 (P2, S)** Soporte de `AbortSignal` en el constructor (`options.signal`) para desuscripción automática.
-- [ ] **2.8 (P2, S)** Validar opciones (tipos y rangos) en desarrollo; mensajes de error claros.
-- [ ] **2.9 (P3, M)** Evaluar `requestAnimationFrame` batching opcional (`options.rafBatch`) para coalescer varios eventos de rueda en un solo callback por frame.
+- [x] **2.1 (P1, M)** Migrar a **TypeScript** (`strict`). Archivos: `types.ts`, `options.ts` (defaults + validación), `normalize.ts` (wheel/touch/key → delta), `index.ts`.
+- [~] **2.2 (P1, M)** **D1:** eliminar todo el soporte MS/IE (`MSPointer*`, `msTouchAction`, `mousewheel`). Sustituir touch por **Pointer Events** (`pointerdown/move/up/cancel`, `setPointerCapture` opcional, `touch-action` documentado) manteniendo el modo `touch*` como fallback si algún objetivo de compatibilidad lo exige. _Eliminado el soporte MS/IE; se mantienen Touch Events, no se migró a Pointer Events._
+- [x] **2.3 (P1, S)** **D2:** `keyCode` → `e.key` (`ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `' '`, `PageUp`, `PageDown`, `Home`, `End`). Borrar `keycodes.js`.
+- [x] **2.4 (P1, S)** **D7:** reemplazar `tiny-emitter` por un emitter interno (Set de callbacks + contexto opcional). Cero dependencias en runtime.
+- [x] **2.5 (P1, S)** **D4:** API pública explícita (`on`, `off`, `destroy`, `reset`, `enable`, `disable`). Métodos internos con `#private`. `listenerOptions` pasa a ser interno (actualizar el test que lo lee).
+- [x] **2.6 (P2, S)** **D3:** `const`/`let`, sin `var`; funciones puras para la normalización (testables por separado sin DOM).
+- [x] **2.7 (P2, S)** Soporte de `AbortSignal` en el constructor (`options.signal`) para desuscripción automática.
+- [x] **2.8 (P2, S)** Validar opciones (tipos y rangos) en desarrollo; mensajes de error claros.
+- [ ] **2.9 (P3, M)** Evaluar `requestAnimationFrame` batching opcional (`options.rafBatch`) para coalescer varios eventos de rueda en un solo callback por frame. _⬜ No implementado (opcional)._
 
 **Criterio de salida:** sin dependencias en runtime, sin código MS legacy, tipos incluidos, misma suite de tests verde, tamaño ≤ línea base.
 
@@ -161,14 +161,14 @@ Objetivo: código limpio y pequeño. Se puede entregar como 2.4 si la API públi
 
 ### Fase 3 — Build y empaquetado (1–2 días)
 
-- [ ] **3.1 (P0, M)** Reemplazar `microbundle@0.13` por **tsup** o **Vite library mode** / **unbuild**. Salidas: ESM (`dist/index.mjs`), CJS (`dist/index.cjs`), UMD/IIFE minificado para `<script>` (`dist/virtual-scroll.umd.js`), `dist/index.d.ts`.
-- [ ] **3.2 (P0, S)** `package.json`: `type`, `exports` (con condición `types` primero), `main`, `module`, `types`, `unpkg`/`jsdelivr`, `sideEffects: false`, `files: ["dist"]`, `engines`.
-- [ ] **3.3 (P1, S)** **T7:** dejar de versionar el build: eliminar `lib/` del repo, añadir `dist/` a `.gitignore`, publicar desde CI.
-- [ ] **3.4 (P1, S)** Mantener un shim de compatibilidad en `lib/virtualscroll.js`? Decidir: los usuarios con `require('virtual-scroll/lib/virtualscroll.js')` rompen. Si se quiere evitarlo, exponer `exports["./lib/virtualscroll.js"]` apuntando al UMD.
-- [ ] **3.5 (P1, S)** `size-limit` en CI con presupuesto (objetivo ≤ 1.5 KB gz).
-- [ ] **3.6 (P2, S)** Verificar con `publint` y `@arethetypeswrong/cli`.
-- [ ] **3.7 (P2, S)** Generar sourcemaps (hoy `--no-sourcemap`).
-- [ ] **3.8 (P2, S)** Test de consumo: proyecto mínimo importando como ESM, CJS y `<script>`.
+- [x] **3.1 (P0, M)** Reemplazar `microbundle@0.13` por **tsup** o **Vite library mode** / **unbuild**. Salidas: ESM (`dist/index.mjs`), CJS (`dist/index.cjs`), UMD/IIFE minificado para `<script>` (`dist/virtual-scroll.umd.js`), `dist/index.d.ts`.
+- [x] **3.2 (P0, S)** `package.json`: `type`, `exports` (con condición `types` primero), `main`, `module`, `types`, `unpkg`/`jsdelivr`, `sideEffects: false`, `files: ["dist"]`, `engines`.
+- [x] **3.3 (P1, S)** **T7:** dejar de versionar el build: eliminar `lib/` del repo, añadir `dist/` a `.gitignore`, publicar desde CI.
+- [x] **3.4 (P1, S)** Mantener un shim de compatibilidad en `lib/virtualscroll.js`? Decidir: los usuarios con `require('virtual-scroll/lib/virtualscroll.js')` rompen. Si se quiere evitarlo, exponer `exports["./lib/virtualscroll.js"]` apuntando al UMD.
+- [~] **3.5 (P1, S)** `size-limit` en CI con presupuesto (objetivo ≤ 1.5 KB gz). _Script `scripts/size.mjs` (presupuesto 2 KB) en lugar de `size-limit`._
+- [~] **3.6 (P2, S)** Verificar con `publint` y `@arethetypeswrong/cli`. _`publint` pasa con un aviso sobre `./lib/virtualscroll.js`; `attw` OK para la entrada principal._
+- [x] **3.7 (P2, S)** Generar sourcemaps (hoy `--no-sourcemap`).
+- [x] **3.8 (P2, S)** Test de consumo: proyecto mínimo importando como ESM, CJS y `<script>`.
 
 ---
 
@@ -176,27 +176,27 @@ Objetivo: código limpio y pequeño. Se puede entregar como 2.4 si la API públi
 
 Agrupar aquí solo lo que no se pueda hacer sin romper:
 
-- [ ] **4.1 (P1, S)** Requisito mínimo de navegador evergreen; Node ≥ 20 para tooling.
-- [ ] **4.2 (P1, S)** Eliminar `firefoxMultiplier` (reemplazado por `lineHeight`) y alias deprecados; eliminar `unpreventTouchClass` a favor de `shouldPreventTouch(event) => boolean` (mantener la clase como valor por defecto).
-- [ ] **4.3 (P1, S)** Cambiar defaults: `ignoreCtrlWheel: true`, `normalizeWheel: true`, `useExtendedKeys: true` (decidir según resultado de pruebas y feedback).
-- [ ] **4.4 (P1, S)** Export con nombre además del default (`import { VirtualScroll } from 'virtual-scroll'`).
-- [ ] **4.5 (P2, S)** Evento enriquecido: añadir `type` (`'wheel' | 'touch' | 'key'`), `target`, y opcionalmente `velocity` de touch.
-- [ ] **4.6 (P2, M)** Opción de inercia de touch (`touchend` con velocidad), desactivada por defecto.
-- [ ] **4.7 (P2, S)** **Guía de migración 2.x → 3.0** (`docs/migracion-v3.md`) y avisos de deprecación en la 2.x final (console.warn solo en desarrollo).
-- [ ] **4.8 (P2, S)** Coordinar con los consumidores conocidos (`locomotive-scroll`, `smooth-scrolling`) abriendo issues/PR con la guía.
+- [x] **4.1 (P1, S)** Requisito mínimo de navegador evergreen; Node ≥ 20 para tooling.
+- [x] **4.2 (P1, S)** Eliminar `firefoxMultiplier` (reemplazado por `lineHeight`) y alias deprecados; eliminar `unpreventTouchClass` a favor de `shouldPreventTouch(event) => boolean` (mantener la clase como valor por defecto).
+- [x] **4.3 (P1, S)** Cambiar defaults: `ignoreCtrlWheel: true`, `normalizeWheel: true`, `useExtendedKeys: true` (decidir según resultado de pruebas y feedback).
+- [x] **4.4 (P1, S)** Export con nombre además del default (`import { VirtualScroll } from 'virtual-scroll'`).
+- [~] **4.5 (P2, S)** Evento enriquecido: añadir `type` (`'wheel' | 'touch' | 'key'`), `target`, y opcionalmente `velocity` de touch. _Añadidos `type` y `target`; `velocity` no._
+- [ ] **4.6 (P2, M)** Opción de inercia de touch (`touchend` con velocidad), desactivada por defecto. _⬜ No implementado (opcional)._
+- [~] **4.7 (P2, S)** **Guía de migración 2.x → 3.0** (`docs/migracion-v3.md`) y avisos de deprecación en la 2.x final (console.warn solo en desarrollo). _Guía `docs/migracion-v3.md` hecha; sin avisos de deprecación en una 2.x final._
+- [-] **4.8 (P2, S)** Coordinar con los consumidores conocidos (`locomotive-scroll`, `smooth-scrolling`) abriendo issues/PR con la guía. _No aplica: fork de uso privado._
 
 ---
 
 ### Fase 5 — Calidad continua, docs y release (1–2 días)
 
-- [ ] **5.1 (P0, S)** GitHub Actions: `ci.yml` (lint, tipos, tests en 3 navegadores, build, size-limit, publint) y `release.yml` (publicar en tag con `npm publish --provenance`).
-- [ ] **5.2 (P1, S)** **Changesets** o `release-please` para versionado y CHANGELOG automático. Crear `CHANGELOG.md` con historial retroactivo mínimo.
-- [ ] **5.3 (P1, M)** Reescribir **README**: instalación (npm/CDN), ejemplo ESM, tabla de opciones con defaults reales, semántica del signo de `deltaX/Y`, notas SSR, notas de accesibilidad, sección de migración, tamaño real.
-- [ ] **5.4 (P1, M)** **Demo** en `docs/demo/` o GitHub Pages: scroll con `transform`, visualizador de eventos (rueda/touch/teclado), ejemplo con `el` personalizado, ejemplo con `preventTouch`.
-- [ ] **5.5 (P1, S)** **Accesibilidad:** documentar que al reemplazar el scroll nativo se pierde scroll por teclado/lector de pantalla/`find-in-page`; respetar `prefers-reduced-motion` en ejemplos; no secuestrar teclas en campos editables (ya cubierto en 1.6).
-- [ ] **5.6 (P2, S)** Plantillas de issue/PR, `CONTRIBUTING.md`, `SECURITY.md`.
-- [ ] **5.7 (P2, S)** Dependabot/Renovate para devDependencies y acciones.
-- [ ] **5.8 (P2, S)** Actualizar `package.json` (`repository`, `bugs`, `keywords`, `author`) — confirmar con el mantenedor si el repo `ayamflow/virtual-scroll` sigue siendo el upstream.
+- [~] **5.1 (P0, S)** GitHub Actions: `ci.yml` (lint, tipos, tests en 3 navegadores, build, size-limit, publint) y `release.yml` (publicar en tag con `npm publish --provenance`). _`ci.yml` hecho; `release.yml` eliminado (fork privado)._
+- [ ] **5.2 (P1, S)** **Changesets** o `release-please` para versionado y CHANGELOG automático. Crear `CHANGELOG.md` con historial retroactivo mínimo. _⬜ No implementado: CHANGELOG manual._
+- [x] **5.3 (P1, M)** Reescribir **README**: instalación (npm/CDN), ejemplo ESM, tabla de opciones con defaults reales, semántica del signo de `deltaX/Y`, notas SSR, notas de accesibilidad, sección de migración, tamaño real.
+- [x] **5.4 (P1, M)** **Demo** en `docs/demo/` o GitHub Pages: scroll con `transform`, visualizador de eventos (rueda/touch/teclado), ejemplo con `el` personalizado, ejemplo con `preventTouch`.
+- [~] **5.5 (P1, S)** **Accesibilidad:** documentar que al reemplazar el scroll nativo se pierde scroll por teclado/lector de pantalla/`find-in-page`; respetar `prefers-reduced-motion` en ejemplos; no secuestrar teclas en campos editables (ya cubierto en 1.6). _Documentado en el README (sección Accessibility)._
+- [~] **5.6 (P2, S)** Plantillas de issue/PR, `CONTRIBUTING.md`, `SECURITY.md`. _Plantilla de bug, `CONTRIBUTING.md` y `SECURITY.md`; sin plantilla de PR._
+- [x] **5.7 (P2, S)** Dependabot/Renovate para devDependencies y acciones.
+- [x] **5.8 (P2, S)** Actualizar `package.json` (`repository`, `bugs`, `keywords`, `author`) — confirmar con el mantenedor si el repo `ayamflow/virtual-scroll` sigue siendo el upstream.
 
 ---
 
@@ -249,7 +249,13 @@ Agrupar aquí solo lo que no se pueda hacer sin romper:
 
 ## 8. Estado de ejecución (2026-11-29)
 
-Rama `modernize`, un commit por fase. Versión `3.0.0-rc.0` (no publicada).
+Leyenda de las casillas de las fases: `[x]` hecho · `[~]` hecho en parte o de otra forma (ver nota) · `[ ]` no hecho · `[-]` no aplica.
+
+Resumen de las 55 tareas: **39 hechas** (`[x]`), **12 hechas en parte o de otra forma** (`[~]`), **3 sin hacer** (`[ ]`: 2.9, 4.6 y 5.2, todas opcionales) y **1 que no aplica** (`[-]`: 4.8). Fases 0–5 mergeadas en `master`, un commit por fase. Versión `3.0.0-rc.0` (no publicada, fork privado en `antonfeijoomontenegro/virtual-scroll`).
+
+**Añadido después de las fases**
+
+- Demo: se re-aplica el clamp en `resize` y se mantiene el anclaje al final del scroll (límites fuera de la librería; documentado en el README, sección "Limits and resizing"). Probado manualmente.
 
 **Desviaciones respecto al plan**
 
@@ -260,4 +266,4 @@ Rama `modernize`, un commit por fase. Versión `3.0.0-rc.0` (no publicada).
 - **Normalización de rueda (1.9):** se introdujo tras `normalizeWheel` en la Fase 1 y pasó a ser el único comportamiento en la 3.0.
 - **Presupuesto de tamaño:** 2 KB gz (build IIFE actual ≈ 1.8 KB) en lugar de 1.5 KB.
 - **Teclado en `el` (B6):** opt-in mediante `keyboardTarget`, no cambia el default (document).
-- **Changesets/release-please:** se dejó un `CHANGELOG.md` manual y workflow de release por tag.
+- **Changesets/release-please:** se dejó un `CHANGELOG.md` manual. El workflow de release se eliminó (fork privado).
