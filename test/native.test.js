@@ -215,3 +215,25 @@ describe('NativeScroll', () => {
         expect(() => new NativeScroll(content, { lerp: 2 })).toThrow(TypeError)
     })
 })
+
+describe('NativeScroll after destroy()', () => {
+    it('ignores late refresh(), scrollTo() and pin() calls', () => {
+        native = new NativeScroll(content)
+        const callback = vi.fn()
+        native.destroy()
+        native.on(callback)
+
+        contentHeight = 3000
+        native.refresh()
+        native.scrollTo(300, { immediate: true })
+        const remove = native.pin(content, { distance: 100 })
+        remove()
+
+        expect(content.style.transform).toBe('')
+        expect(content.style.position).toBe('')
+        expect(window.scrollTo).not.toHaveBeenCalled()
+        expect(native.pins.length).toBe(0)
+        expect(callback).not.toHaveBeenCalled()
+        expect(queue).toHaveLength(0)
+    })
+})

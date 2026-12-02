@@ -152,6 +152,7 @@ export class NativeScroll {
      * Returns a function that removes the pin.
      */
     pin(element: HTMLElement, options: PinOptions): () => void {
+        if (this.#destroyed) return () => {}
         const remove = this.#pins.add(element, options)
         this.refresh()
         return () => {
@@ -185,6 +186,7 @@ export class NativeScroll {
      * right away and the content eases to it, unless `immediate` is set.
      */
     scrollTo(y: number, { immediate = false } = {}): void {
+        if (this.#destroyed) return
         const target = this.#clamp(y)
         window.scrollTo(0, target)
         this.#target = target
@@ -215,8 +217,12 @@ export class NativeScroll {
         })
     }
 
-    /** Re-measure the content. Called automatically on resize. */
+    /**
+     * Re-measure the content. Called automatically on resize. Does nothing
+     * after `destroy()`, so late loading callbacks can call it safely.
+     */
     refresh(): void {
+        if (this.#destroyed) return
         this.#measure()
         this.#target = this.#clamp(this.#nativeScroll())
         // content that shrank: never show anything beyond the new end

@@ -14,6 +14,7 @@ See [docs/migracion-v3.md](docs/migracion-v3.md) for the full migration guide.
 
 ### Fixed
 
+- Calling `refresh()`, `scrollTo()`, `pin()` or `hold()` on a destroyed `NativeScroll` / `VirtualSticky` restyled the page or re-attached state; these calls now do nothing.
 - Wheel events could fire twice (`wheel` + `mousewheel`).
 - Touch: `touchmove` without `touchstart` produced jumps; no `touchend`/`touchcancel`; multitouch glitches.
 - Keyboard scrolled while typing in inputs/textareas and with modifier keys.

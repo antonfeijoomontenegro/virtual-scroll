@@ -111,6 +111,43 @@ Everything that reports a position uses the convention **"the content moves"**: 
 - `VirtualScroll` **never moves anything and never knows your content size**. It only emits events. You accumulate, clamp to your limits, and apply the transform.
 - `NativeScroll` **moves the content for you** (sets `transform` on it) and measures the limits itself.
 
+### 2.4 Refreshing and destroying
+
+**Late content.** `NativeScroll` and `VirtualSticky` refresh themselves when the window or their container changes size. If something loads late and moves things around without changing that size, refresh by hand:
+
+```js
+const refresh = () => {
+    scroll.refresh() // re-measures the pins too
+    sticky.refresh()
+}
+
+addEventListener('load', refresh) // images, iframes…
+document.fonts.ready.then(refresh) // web fonts
+loadMyContent().then(refresh) // your fetch, slider, etc.
+```
+
+| Class              | Refresh                              | Destroy     |
+| ------------------ | ------------------------------------ | ----------- |
+| `NativeScroll`     | `refresh()`                          | `destroy()` |
+| `VirtualSticky`    | `refresh()`                          | `destroy()` |
+| `ScrollPins`       | `refresh()`                          | `destroy()` |
+| `VirtualScrollbar` | `update(y, max)`                     | `destroy()` |
+| `VirtualScroll`    | none needed: it does not measure DOM | `destroy()` |
+
+With `VirtualScroll` the limits are yours: recompute your maximum (and call `pins.refresh()` and `bar.update(y, max)` if you use them), then render.
+
+**Removing the instances.** Each one is destroyed on its own:
+
+```js
+removeEventListener('load', refresh) // your own listeners
+bar?.destroy() // removes the scrollbar from the DOM
+sticky?.destroy() // removes the shifts and observers
+scroll?.destroy() // NativeScroll: restores styles, removes spacer and listeners
+scroller?.destroy() // VirtualScroll: removes subscriptions and DOM listeners
+```
+
+After `destroy()`, `NativeScroll` and `VirtualSticky` are dead: `refresh()`, `scrollTo()`, `pin()` and `hold()` do nothing, so a promise that resolves after a route change cannot restyle the page. Create a new instance to start again. `VirtualScroll` can be reused by calling `on()` again, unless it was created with an already aborted `signal`.
+
 ## 3. Choosing between NativeScroll and VirtualScroll
 
 |                                              | `NativeScroll`                                                    | `VirtualScroll`                                          |
@@ -198,7 +235,7 @@ off() // unsubscribe a single callback
 | `pin(el, options): () => void`                 | Add a pinned section (see §6). Returns a remover.                                                       |
 | `pins` (getter)                                | The underlying `ScrollPins` (`extra`, `remove`, `refresh`…).                                            |
 | `refresh()`                                    | Re-measure. Runs automatically on window resize and when the wrapper's size changes (`ResizeObserver`). |
-| `destroy()`                                    | Idempotent. Restores the wrapper, removes the spacer and all listeners.                                 |
+| `destroy()`                                    | Idempotent. Restores the wrapper, removes the spacer and all listeners. Later calls do nothing (§2.4).  |
 
 ### 4.5 Event (`NativeScrollEvent`)
 
@@ -424,7 +461,7 @@ sticky.update(scroll.y) // initial state
 
 - Keep `position: sticky; top: …` in your CSS as usual. The shift is applied with the CSS `translate` property, so an element's own `transform` is untouched. `will-change: transform` is added to them.
 - `refresh()` re-detects and re-measures; it runs by itself on window resize and when the container resizes. Call it manually after adding/removing sticky elements or changing their styles.
-- `elements` lists the detected elements. `destroy()` removes shifts and observers.
+- `elements` lists the detected elements. `destroy()` removes shifts and observers; later calls do nothing (§2.4).
 - Options: `selector` (only these, they must still be sticky), `viewport` (element acting as the viewport; default window).
 
 ### Holding a sticky element for a fixed distance

@@ -61,6 +61,7 @@ export class VirtualSticky {
     #items: Item[] = []
     #holds = new Map<HTMLElement, StickyHold>()
     #y = 0
+    #destroyed = false
     /** Container position in the viewport when y is 0. */
     #origin = 0
     #viewportTop = 0
@@ -98,6 +99,7 @@ export class VirtualSticky {
      * `refresh()`.
      */
     hold(el: HTMLElement, distance: StickyHold): () => void {
+        if (this.#destroyed) return () => {}
         this.#holds.set(el, distance)
         this.refresh()
         return () => {
@@ -112,8 +114,10 @@ export class VirtualSticky {
      * Detect sticky elements again and re-measure everything. Called
      * automatically when the container or the window is resized; call it
      * yourself after adding/removing sticky elements or changing their styles.
+     * Does nothing after `destroy()`.
      */
     refresh(): void {
+        if (this.#destroyed) return
         const container = this.#container
         const { selector, viewport } = this.#options
 
@@ -224,6 +228,7 @@ export class VirtualSticky {
 
     /** Remove every shift and stop observing. */
     destroy(): void {
+        this.#destroyed = true
         for (const item of this.#items) {
             this.#apply(item, 0)
             item.el.style.willChange = ''

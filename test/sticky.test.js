@@ -174,3 +174,20 @@ describe('VirtualSticky hold', () => {
         expect(shiftOf(header)).toBe(100)
     })
 })
+
+describe('VirtualSticky after destroy()', () => {
+    it('ignores late refresh(), update() and hold() calls', () => {
+        sticky = new VirtualSticky(container)
+        scrollTo(300)
+        sticky.destroy()
+
+        sticky.refresh()
+        const off = sticky.hold(header, 100)
+        scrollTo(400)
+        off()
+
+        expect(sticky.elements).toEqual([])
+        expect(header.style.translate).toBe('')
+        expect(header.style.willChange).toBe('')
+    })
+})

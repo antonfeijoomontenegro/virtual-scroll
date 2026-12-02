@@ -232,6 +232,19 @@ scrollbar.update(y, contentHeight - innerHeight)
 
 It is hidden when there is nothing to scroll, supports dragging the thumb and clicking the track, and exposes `role="scrollbar"` with `aria-valuenow`. Style it with the `.vs-scrollbar` / `.vs-scrollbar-thumb` classes (inline styles are only defaults, so use `!important` to override). Options: `parent` (default `document.body`) and `minThumbHeight` (default 32).
 
+## Refreshing and destroying
+
+`NativeScroll` and `VirtualSticky` re-measure when the window or their container changes size. For late content that does not change it, call `refresh()`:
+
+```js
+addEventListener('load', () => {
+    scroll.refresh()
+    sticky.refresh()
+})
+```
+
+Every class has `destroy()`; destroy each instance you created. After it, `refresh()` on `NativeScroll` and `VirtualSticky` does nothing, so late callbacks are harmless. Details in the [guide](docs/GUIDE.md#24-refreshing-and-destroying).
+
 ## Limits and resizing
 
 The library only reports input; it knows nothing about your content, so clamping to `[-(contentHeight - viewportHeight), 0]` is up to you. Limits change when the window is resized, so **re-clamp on `resize` too**, not only inside the scroll callback. Otherwise the layer sits out of bounds until the next scroll. To stay anchored to the end when the window grows, remember whether you were at the end before clamping. See [`docs/demo`](docs/demo/index.html) for a working example.
