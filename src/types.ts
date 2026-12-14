@@ -1,3 +1,5 @@
+import type { VirtualScroll } from './index'
+
 export interface VirtualScrollOptions {
     /** Target element for wheel/touch events. Defaults to `window`. */
     el?: HTMLElement | Window | Document
@@ -43,6 +45,18 @@ export interface VirtualScrollOptions {
     ignoreKeyboardTargets?: string
     /** Destroys the instance when aborted. */
     signal?: AbortSignal
+    /**
+     * Called once, at the end of the constructor. Not called if `signal` is
+     * already aborted.
+     */
+    onInit?: (scroll: VirtualScroll) => void
+    /**
+     * Same as subscribing with `on()` right after construction: the DOM
+     * listeners are attached immediately.
+     */
+    onScroll?: VirtualScrollCallback<unknown>
+    /** Called by `destroy()` (also through `signal`), after the cleanup. */
+    onDestroy?: (scroll: VirtualScroll) => void
 }
 
 export interface VirtualScrollEvent {

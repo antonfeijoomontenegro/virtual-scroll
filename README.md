@@ -42,26 +42,27 @@ A live demo lives in [`docs/demo`](docs/demo/index.html) (run `npm run build` fi
 
 ## Options
 
-| Option                  | Default                                     | Description                                                                                                                                                                                              |
-| ----------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `el`                    | `window`                                    | Element that receives wheel/touch events.                                                                                                                                                                |
-| `mouseMultiplier`       | `1`                                         | Multiplier for wheel deltas.                                                                                                                                                                             |
-| `touchMultiplier`       | `2`                                         | Multiplier for touch deltas.                                                                                                                                                                             |
-| `lineHeight`            | `15`                                        | Pixels per line for wheel events with `deltaMode: 1` (mouse wheels on Firefox). Pages use `innerHeight`.                                                                                                 |
-| `ignoreCtrlWheel`       | `true`                                      | Ignore `ctrl + wheel` (trackpad pinch-zoom).                                                                                                                                                             |
-| `keyStep`               | `120`                                       | Pixels per arrow key press.                                                                                                                                                                              |
-| `pageOffset`            | `40`                                        | Subtracted from `innerHeight` for Space/PageUp/PageDown.                                                                                                                                                 |
-| `useKeyboard`           | `true`                                      | Listen to the keyboard.                                                                                                                                                                                  |
-| `useExtendedKeys`       | `true`                                      | Also react to PageUp/PageDown.                                                                                                                                                                           |
-| `keyboardTarget`        | `document`                                  | Where `keydown` is listened to (an element needs `tabindex` to receive keys).                                                                                                                            |
-| `ignoreKeyboardTargets` | inputs, textareas, selects, contenteditable | CSS selector of targets whose key presses are ignored.                                                                                                                                                   |
-| `useTouch`              | `true`                                      | Listen to touch events.                                                                                                                                                                                  |
-| `preventTouch`          | `false`                                     | Call `preventDefault()` on `touchmove` (listeners become non-passive unless `passive` is set).                                                                                                           |
-| `shouldPreventTouch`    | skips `.vs-touchmove-allowed` targets       | `(event) => boolean` deciding whether a touchmove is prevented.                                                                                                                                          |
-| `smooth`                | `false`                                     | Smooth wheel and keyboard input. `true` = `0.1`, or a number in `(0, 1]`: share of the remaining distance released per 60 Hz frame (lower = smoother/slower). See [Smooth scrolling](#smooth-scrolling). |
-| `smoothTouch`           | `false`                                     | Also smooth touch input (normally touch should follow the finger).                                                                                                                                       |
-| `passive`               | `undefined`                                 | Passive flag for wheel/touch listeners.                                                                                                                                                                  |
-| `signal`                | `undefined`                                 | `AbortSignal`; aborting destroys the instance.                                                                                                                                                           |
+| Option                            | Default                                     | Description                                                                                                                                                                                              |
+| --------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `el`                              | `window`                                    | Element that receives wheel/touch events.                                                                                                                                                                |
+| `mouseMultiplier`                 | `1`                                         | Multiplier for wheel deltas.                                                                                                                                                                             |
+| `touchMultiplier`                 | `2`                                         | Multiplier for touch deltas.                                                                                                                                                                             |
+| `lineHeight`                      | `15`                                        | Pixels per line for wheel events with `deltaMode: 1` (mouse wheels on Firefox). Pages use `innerHeight`.                                                                                                 |
+| `ignoreCtrlWheel`                 | `true`                                      | Ignore `ctrl + wheel` (trackpad pinch-zoom).                                                                                                                                                             |
+| `keyStep`                         | `120`                                       | Pixels per arrow key press.                                                                                                                                                                              |
+| `pageOffset`                      | `40`                                        | Subtracted from `innerHeight` for Space/PageUp/PageDown.                                                                                                                                                 |
+| `useKeyboard`                     | `true`                                      | Listen to the keyboard.                                                                                                                                                                                  |
+| `useExtendedKeys`                 | `true`                                      | Also react to PageUp/PageDown.                                                                                                                                                                           |
+| `keyboardTarget`                  | `document`                                  | Where `keydown` is listened to (an element needs `tabindex` to receive keys).                                                                                                                            |
+| `ignoreKeyboardTargets`           | inputs, textareas, selects, contenteditable | CSS selector of targets whose key presses are ignored.                                                                                                                                                   |
+| `useTouch`                        | `true`                                      | Listen to touch events.                                                                                                                                                                                  |
+| `preventTouch`                    | `false`                                     | Call `preventDefault()` on `touchmove` (listeners become non-passive unless `passive` is set).                                                                                                           |
+| `shouldPreventTouch`              | skips `.vs-touchmove-allowed` targets       | `(event) => boolean` deciding whether a touchmove is prevented.                                                                                                                                          |
+| `smooth`                          | `false`                                     | Smooth wheel and keyboard input. `true` = `0.1`, or a number in `(0, 1]`: share of the remaining distance released per 60 Hz frame (lower = smoother/slower). See [Smooth scrolling](#smooth-scrolling). |
+| `smoothTouch`                     | `false`                                     | Also smooth touch input (normally touch should follow the finger).                                                                                                                                       |
+| `passive`                         | `undefined`                                 | Passive flag for wheel/touch listeners.                                                                                                                                                                  |
+| `signal`                          | `undefined`                                 | `AbortSignal`; aborting destroys the instance.                                                                                                                                                           |
+| `onInit`, `onScroll`, `onDestroy` | `undefined`                                 | Lifecycle hooks, see [Hooks](#hooks).                                                                                                                                                                    |
 
 Invalid numeric options throw a `TypeError`.
 
@@ -87,6 +88,32 @@ Invalid numeric options throw a `TypeError`.
 ```
 
 Deltas follow the "content moves" convention: wheeling **down** gives a **negative** `deltaY`, so `translate3d(0, ${y}px, 0)` scrolls the way users expect.
+
+## Hooks
+
+`VirtualScroll` and `NativeScroll` accept callbacks as options:
+
+```js
+const scroll = new NativeScroll(content, {
+    onInit: (scroll) => {},
+    onScroll: ({ y, progress }) => {}, // same event as on()
+    onScrollStart: (scroll) => {},
+    onScrollEnd: (scroll) => {},
+    onRefresh: (scroll) => {},
+    onDestroy: (scroll) => {}
+})
+```
+
+| Hook            | Classes | When                                                                   |
+| --------------- | ------- | ---------------------------------------------------------------------- |
+| `onInit`        | both    | Once, at the end of the constructor.                                   |
+| `onScroll`      | both    | On every scroll event, like a callback passed to `on()`.               |
+| `onDestroy`     | both    | On `destroy()`, after the cleanup.                                     |
+| `onScrollStart` | native  | The content starts moving towards the scroll position.                 |
+| `onScrollEnd`   | native  | The content reaches it and stops.                                      |
+| `onRefresh`     | native  | After every `refresh()`: resizes, pins added or removed, manual calls. |
+
+The hooks run inside the constructor too (`onInit`), so use the instance they receive rather than the variable you are assigning.
 
 ## Smooth scrolling
 

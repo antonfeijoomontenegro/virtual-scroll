@@ -55,6 +55,78 @@ afterEach(() => {
 
 const spacer = () => document.body.lastElementChild
 
+describe('NativeScroll hooks', () => {
+    const spy = () => {
+        const calls = []
+        const hooks = {}
+        for (const name of [
+            'onInit',
+            'onScroll',
+            'onScrollStart',
+            'onScrollEnd',
+            'onRefresh',
+            'onDestroy'
+        ])
+            hooks[name] = () => calls.push(name)
+        return { calls, hooks }
+    }
+
+    it('runs init, movement, refresh and destroy in order', () => {
+        const { calls, hooks } = spy()
+        native = new NativeScroll(content, hooks)
+        expect(calls).toEqual(['onInit'])
+
+        calls.length = 0
+        nativeScrollTo(300)
+        nativeScrollTo(400)
+        flush()
+        expect(calls[0]).toBe('onScrollStart')
+        expect(calls.at(-1)).toBe('onScrollEnd')
+        expect(calls.filter((c) => c === 'onScrollStart')).toHaveLength(1)
+        expect(calls.filter((c) => c === 'onScrollEnd')).toHaveLength(1)
+        expect(calls).toContain('onScroll')
+
+        calls.length = 0
+        native.refresh()
+        expect(calls).toEqual(['onScroll', 'onRefresh'])
+
+        calls.length = 0
+        native.destroy()
+        native.destroy()
+        expect(calls).toEqual(['onDestroy'])
+    })
+
+    it('passes the instance to onInit', () => {
+        const onInit = vi.fn()
+        native = new NativeScroll(content, { onInit })
+        expect(onInit).toHaveBeenCalledWith(native)
+    })
+
+    it('ends the movement on an immediate jump', () => {
+        const { calls, hooks } = spy()
+        native = new NativeScroll(content, hooks)
+        native.scrollTo(300)
+        calls.length = 0
+        native.scrollTo(100, { immediate: true })
+        expect(calls).toEqual(['onScroll', 'onScrollEnd'])
+    })
+
+    it('starts a new movement when onScrollEnd scrolls again', () => {
+        let ends = 0
+        const onScrollStart = vi.fn()
+        native = new NativeScroll(content, {
+            onScrollStart,
+            onScrollEnd: (s) => {
+                if (ends++ === 0) s.scrollTo(0)
+            }
+        })
+        nativeScrollTo(300)
+        flush()
+        expect(ends).toBe(2)
+        expect(onScrollStart).toHaveBeenCalledTimes(2)
+    })
+})
+
 describe('NativeScroll', () => {
     it('pins the content and adds a spacer as tall as the content', () => {
         native = new NativeScroll(content)

@@ -216,11 +216,12 @@ off() // unsubscribe a single callback
 
 ### 4.3 Options (`NativeScrollOptions`)
 
-| Option                 | Default | Description                                                                                                                                           |
-| ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lerp`                 | `0.1`   | Share of the remaining distance covered per 60 Hz frame, in `(0, 1]`. Lower = smoother and slower. `1` = no easing. Invalid values throw `TypeError`. |
-| `respectReducedMotion` | `true`  | Uses `lerp: 1` when `prefers-reduced-motion: reduce` matches.                                                                                         |
-| `fixContent`           | `true`  | Apply the `position: fixed…` styles to the wrapper.                                                                                                   |
+| Option                                                                         | Default | Description                                                                                                                                           |
+| ------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lerp`                                                                         | `0.1`   | Share of the remaining distance covered per 60 Hz frame, in `(0, 1]`. Lower = smoother and slower. `1` = no easing. Invalid values throw `TypeError`. |
+| `respectReducedMotion`                                                         | `true`  | Uses `lerp: 1` when `prefers-reduced-motion: reduce` matches.                                                                                         |
+| `fixContent`                                                                   | `true`  | Apply the `position: fixed…` styles to the wrapper.                                                                                                   |
+| `onInit`, `onScroll`, `onScrollStart`, `onScrollEnd`, `onRefresh`, `onDestroy` | —       | Lifecycle hooks, see §4.7.                                                                                                                            |
 
 ### 4.4 API
 
@@ -257,6 +258,28 @@ off() // unsubscribe a single callback
 - Height is re-measured on resize and when the wrapper changes size. If content grows without the wrapper's box changing (rare) call `refresh()`.
 - Nested overflow: the wrapper is a normal element; inner `overflow: auto` boxes keep scrolling natively on their own.
 
+### 4.7 Hooks
+
+```js
+const scroll = new NativeScroll(content, {
+    onInit: (scroll) => sticky.update(scroll.y),
+    onScroll: ({ y }) => sticky.update(y),
+    onScrollStart: () => document.body.classList.add('is-scrolling'),
+    onScrollEnd: () => document.body.classList.remove('is-scrolling'),
+    onRefresh: (scroll) => console.log(scroll.limit),
+    onDestroy: () => sticky.destroy()
+})
+```
+
+| Hook            | Receives            | When                                                                                                               |
+| --------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `onInit`        | instance            | Once, at the end of the constructor. Use the argument: your variable is not assigned yet.                          |
+| `onScroll`      | `NativeScrollEvent` | Same as subscribing with `on()` right after construction. No event is emitted for the initial position.            |
+| `onScrollStart` | instance            | The content starts moving towards the scroll position.                                                             |
+| `onScrollEnd`   | instance            | The content reaches it and stops. An `immediate` jump made while at rest moves nothing over time, so no start/end. |
+| `onRefresh`     | instance            | After every `refresh()`: resizes, `pin()` and its remover, manual calls. Not for the initial measure.              |
+| `onDestroy`     | instance            | Once, after `destroy()` restored the page. `onScrollEnd` is not called if it was still moving.                     |
+
 ## 5. VirtualScroll (input events, you move the content)
 
 ### 5.1 Basic usage
@@ -285,26 +308,27 @@ DOM listeners are attached with the first `on()` and removed with the last `off(
 
 ### 5.2 Options (`VirtualScrollOptions`)
 
-| Option                  | Default                                         | Description                                                                                                                                                           |
-| ----------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `el`                    | `window`                                        | Element receiving wheel/touch events. Keyboard is global unless `keyboardTarget` is set.                                                                              |
-| `mouseMultiplier`       | `1`                                             | Wheel delta multiplier.                                                                                                                                               |
-| `touchMultiplier`       | `2`                                             | Touch delta multiplier.                                                                                                                                               |
-| `lineHeight`            | `15`                                            | Pixels per line for wheel events with `deltaMode: 1` (mouse wheels in Firefox). `deltaMode: 2` (pages) uses `innerHeight`.                                            |
-| `ignoreCtrlWheel`       | `true`                                          | Ignore `ctrl + wheel` (trackpad pinch-zoom).                                                                                                                          |
-| `useKeyboard`           | `true`                                          | Arrow keys, Space / Shift+Space, PageUp/PageDown.                                                                                                                     |
-| `keyStep`               | `120`                                           | Pixels per arrow press.                                                                                                                                               |
-| `pageOffset`            | `40`                                            | Subtracted from `innerHeight` for Space/PageUp/PageDown (one "page").                                                                                                 |
-| `useExtendedKeys`       | `true`                                          | React to PageUp/PageDown.                                                                                                                                             |
-| `keyboardTarget`        | `document`                                      | Where `keydown` is listened. An element needs `tabindex` to receive keys.                                                                                             |
-| `ignoreKeyboardTargets` | `input, textarea, select, [contenteditable]`    | CSS selector of targets whose keys are ignored. Also ignored: events with ctrl/alt/meta or `defaultPrevented`.                                                        |
-| `useTouch`              | `true`                                          | Listen to touch events (tracked by touch `identifier`, `touchend`/`touchcancel` end the gesture; one finger only).                                                    |
-| `preventTouch`          | `false`                                         | `preventDefault()` on touchmove. Makes the touch listeners non-passive unless `passive` is set.                                                                       |
-| `shouldPreventTouch`    | skips targets with class `vs-touchmove-allowed` | `(event: TouchEvent) => boolean`. Use it to let inner scrollers scroll natively.                                                                                      |
-| `passive`               | `undefined` (`false` with `preventTouch`)       | Passive flag for wheel/touch listeners.                                                                                                                               |
-| `smooth`                | `false`                                         | `true` ⇒ `0.1`; a number in `[0, 1]` = share of the remaining distance released per 60 Hz frame (lower = smoother). `0`/`false` off. Out-of-range throws `TypeError`. |
-| `smoothTouch`           | `false`                                         | Also smooth touch (normally touch should follow the finger).                                                                                                          |
-| `signal`                | —                                               | `AbortSignal`; aborting calls `destroy()`.                                                                                                                            |
+| Option                            | Default                                         | Description                                                                                                                                                           |
+| --------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `el`                              | `window`                                        | Element receiving wheel/touch events. Keyboard is global unless `keyboardTarget` is set.                                                                              |
+| `mouseMultiplier`                 | `1`                                             | Wheel delta multiplier.                                                                                                                                               |
+| `touchMultiplier`                 | `2`                                             | Touch delta multiplier.                                                                                                                                               |
+| `lineHeight`                      | `15`                                            | Pixels per line for wheel events with `deltaMode: 1` (mouse wheels in Firefox). `deltaMode: 2` (pages) uses `innerHeight`.                                            |
+| `ignoreCtrlWheel`                 | `true`                                          | Ignore `ctrl + wheel` (trackpad pinch-zoom).                                                                                                                          |
+| `useKeyboard`                     | `true`                                          | Arrow keys, Space / Shift+Space, PageUp/PageDown.                                                                                                                     |
+| `keyStep`                         | `120`                                           | Pixels per arrow press.                                                                                                                                               |
+| `pageOffset`                      | `40`                                            | Subtracted from `innerHeight` for Space/PageUp/PageDown (one "page").                                                                                                 |
+| `useExtendedKeys`                 | `true`                                          | React to PageUp/PageDown.                                                                                                                                             |
+| `keyboardTarget`                  | `document`                                      | Where `keydown` is listened. An element needs `tabindex` to receive keys.                                                                                             |
+| `ignoreKeyboardTargets`           | `input, textarea, select, [contenteditable]`    | CSS selector of targets whose keys are ignored. Also ignored: events with ctrl/alt/meta or `defaultPrevented`.                                                        |
+| `useTouch`                        | `true`                                          | Listen to touch events (tracked by touch `identifier`, `touchend`/`touchcancel` end the gesture; one finger only).                                                    |
+| `preventTouch`                    | `false`                                         | `preventDefault()` on touchmove. Makes the touch listeners non-passive unless `passive` is set.                                                                       |
+| `shouldPreventTouch`              | skips targets with class `vs-touchmove-allowed` | `(event: TouchEvent) => boolean`. Use it to let inner scrollers scroll natively.                                                                                      |
+| `passive`                         | `undefined` (`false` with `preventTouch`)       | Passive flag for wheel/touch listeners.                                                                                                                               |
+| `smooth`                          | `false`                                         | `true` ⇒ `0.1`; a number in `[0, 1]` = share of the remaining distance released per 60 Hz frame (lower = smoother). `0`/`false` off. Out-of-range throws `TypeError`. |
+| `smoothTouch`                     | `false`                                         | Also smooth touch (normally touch should follow the finger).                                                                                                          |
+| `signal`                          | —                                               | `AbortSignal`; aborting calls `destroy()`.                                                                                                                            |
+| `onInit`, `onScroll`, `onDestroy` | —                                               | Lifecycle hooks, see §5.8.                                                                                                                                            |
 
 Non-finite numeric options throw `TypeError`. The options object is never mutated.
 
@@ -393,6 +417,18 @@ scrollbar.update(y, limit) // limit = content height − viewport height
 | `minThumbHeight` | `32`            | Minimum thumb height (px).   |
 
 `update(y, max)`, `destroy()`, and `element` (the track). Hidden when `max <= 0`; has `role="scrollbar"` and `aria-valuenow`. Style with `.vs-scrollbar` (track) and `.vs-scrollbar-thumb` (inline styles are defaults → override with `!important`). Touches on the bar do not reach a `VirtualScroll` listening on `window`. With pins, pass `limit` **including** `pins.extra`.
+
+### 5.8 Hooks
+
+```js
+const scroller = new VirtualScroll({
+    onInit: (scroller) => {},
+    onScroll: (e) => {}, // same as on(): attaches the DOM listeners right away
+    onDestroy: (scroller) => {}
+})
+```
+
+`onDestroy` runs on `destroy()` (also through `signal`). `onInit` and `onScroll` are not restored if you reuse a destroyed instance with `on()`. With an already aborted `signal` no hook runs.
 
 ## 6. Pinning: freeze the scroll for a distance
 
@@ -644,12 +680,13 @@ Runnable versions of this and of the `VirtualScroll` + `VirtualScrollbar` flavou
 ## 12. Quick reference
 
 ```
-NativeScroll(content, { lerp, respectReducedMotion, fixContent })
+NativeScroll(content, { lerp, respectReducedMotion, fixContent,
+                        onInit, onScroll, onScrollStart, onScrollEnd, onRefresh, onDestroy })
   .on(cb) .off(cb) .y .limit .lerp .pins
   .scrollTo(y, {immediate}) .scrollToElement(el, {offset, immediate})
   .pin(el, {distance, offset, onUpdate}) .refresh() .destroy()
 
-VirtualScroll(options)            // see §5.2
+VirtualScroll(options)            // see §5.2; hooks: onInit, onScroll, onDestroy
   .on(cb, ctx) .off(cb, ctx) .reset(x, y) .destroy()
 
 ScrollPins(container)

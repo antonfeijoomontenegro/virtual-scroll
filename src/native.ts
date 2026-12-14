@@ -14,7 +14,21 @@ export interface NativeScrollOptions {
      * Turn it off if your CSS already pins the content. Default true.
      */
     fixContent?: boolean
+    /** Called once, at the end of the constructor. */
+    onInit?: NativeScrollHook
+    /** Same as subscribing with `on()` right after construction. */
+    onScroll?: NativeScrollCallback
+    /** Called when the content starts moving towards the scroll position. */
+    onScrollStart?: NativeScrollHook
+    /** Called when the content reaches the scroll position and stops. */
+    onScrollEnd?: NativeScrollHook
+    /** Called after every `refresh()`: resizes, pins added or removed... */
+    onRefresh?: NativeScrollHook
+    /** Called once by `destroy()`, after the cleanup. */
+    onDestroy?: NativeScrollHook
 }
+
+export type NativeScrollHook = (scroll: NativeScroll) => void
 
 export interface NativeScrollEvent {
     /**
@@ -73,6 +87,8 @@ export class NativeScroll {
     #lastTime = 0
     #frame: number | null = null
     #destroyed = false
+    #moving = false
+    #hooks: NativeScrollOptions
 
     constructor(content: HTMLElement, options: NativeScrollOptions = {}) {
         const {
@@ -94,6 +110,7 @@ export class NativeScroll {
         this.#content = content
         this.#pins = new ScrollPins(content)
         this.#fixed = fixContent
+        this.#hooks = options
 
         if (fixContent) {
             for (const key of FIXED_STYLES)
@@ -128,6 +145,9 @@ export class NativeScroll {
         }
 
         document.documentElement.classList.add(LOADED_CLASS)
+
+        if (options.onScroll) this.on(options.onScroll)
+        options.onInit?.(this)
     }
 
     /** Easing factor, in `(0, 1]`. Can be changed at any time. */
@@ -200,6 +220,7 @@ export class NativeScroll {
             this.#stop()
             this.#current = target
             this.#emit(this.#render())
+            this.#settle()
         } else {
             this.#start()
         }
@@ -235,6 +256,7 @@ export class NativeScroll {
         this.#current = this.#clamp(this.#current)
         this.#emit(this.#render())
         this.#start()
+        if (!this.#destroyed) this.#hooks.onRefresh?.(this)
     }
 
     /**
@@ -257,6 +279,7 @@ export class NativeScroll {
                 this.#content.style[key] = this.#saved[key] ?? ''
         }
         this.#listeners = []
+        this.#hooks.onDestroy?.(this)
     }
 
     #nativeScroll() {
@@ -306,6 +329,17 @@ export class NativeScroll {
         if (Math.abs(this.#target - this.#current) < 1e-6) return
         this.#lastTime = 0
         this.#frame = requestAnimationFrame(this.#tick)
+        if (!this.#moving) {
+            this.#moving = true
+            this.#hooks.onScrollStart?.(this)
+        }
+    }
+
+    /** Report the end of a movement, unless it goes on or was never started. */
+    #settle() {
+        if (!this.#moving || this.#frame !== null || this.#destroyed) return
+        this.#moving = false
+        this.#hooks.onScrollEnd?.(this)
     }
 
     #stop() {
@@ -334,5 +368,6 @@ export class NativeScroll {
         }
         const y = this.#render()
         this.#emit(y, y - previousY)
+        this.#settle()
     }
 }

@@ -11,6 +11,7 @@ export { NativeScroll } from './native'
 export type {
     NativeScrollCallback,
     NativeScrollEvent,
+    NativeScrollHook,
     NativeScrollOptions
 } from './native'
 export { VirtualScrollbar } from './scrollbar'
@@ -80,6 +81,7 @@ export class VirtualScroll {
     #touchStart: { x: number; y: number } = { x: 0, y: 0 }
     #touchId: number | null = null
     #listenerOptions: AddEventListenerOptions | undefined
+    #destroyed = false
     #smooth = 0
     #remainingX = 0
     #remainingY = 0
@@ -126,12 +128,18 @@ export class VirtualScroll {
         }
 
         if (signal) {
-            if (signal.aborted) this.#el = null
-            else
-                signal.addEventListener('abort', () => this.destroy(), {
-                    once: true
-                })
+            if (signal.aborted) {
+                this.#el = null
+                return
+            }
+            signal.addEventListener('abort', () => this.destroy(), {
+                once: true
+            })
         }
+
+        const { onScroll, onInit } = this.#options
+        if (onScroll) this.on(onScroll)
+        onInit?.(this)
     }
 
     #notify(
@@ -364,6 +372,7 @@ export class VirtualScroll {
 
     /** Subscribe to scroll events. Returns a function that unsubscribes. */
     on<C = unknown>(cb: VirtualScrollCallback<C>, ctx?: C): () => void {
+        this.#destroyed = false
         this.#listeners.push({ cb, ctx })
         this.#bind()
         return () => this.off(cb, ctx)
@@ -386,8 +395,11 @@ export class VirtualScroll {
 
     /** Remove every subscription and DOM listener. */
     destroy(): void {
+        const first = !this.#destroyed
+        this.#destroyed = true
         this.#listeners = []
         this.#unbind()
+        if (first) this.#options.onDestroy?.(this)
     }
 }
 

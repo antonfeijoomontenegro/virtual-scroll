@@ -181,3 +181,35 @@ describe('v3 event shape', () => {
         expect(mod.VirtualScroll).toBe(mod.default)
     })
 })
+
+describe('VirtualScroll hooks', () => {
+    it('calls onInit, onScroll and onDestroy once each', () => {
+        const onInit = vi.fn()
+        const onScroll = vi.fn()
+        const onDestroy = vi.fn()
+        const vs = new VirtualScroll({ onInit, onScroll, onDestroy })
+        expect(onInit).toHaveBeenCalledWith(vs)
+
+        wheel(window, { deltaY: 10 })
+        expect(onScroll).toHaveBeenCalledTimes(1)
+
+        vs.destroy()
+        vs.destroy()
+        wheel(window, { deltaY: 10 })
+        expect(onScroll).toHaveBeenCalledTimes(1)
+        expect(onDestroy).toHaveBeenCalledTimes(1)
+        expect(onDestroy).toHaveBeenCalledWith(vs)
+    })
+
+    it('calls onDestroy on abort, and no hook if already aborted', () => {
+        const controller = new AbortController()
+        const onDestroy = vi.fn()
+        new VirtualScroll({ signal: controller.signal, onDestroy })
+        controller.abort()
+        expect(onDestroy).toHaveBeenCalledTimes(1)
+
+        const onInit = vi.fn()
+        new VirtualScroll({ signal: controller.signal, onInit })
+        expect(onInit).not.toHaveBeenCalled()
+    })
+})
