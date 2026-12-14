@@ -25,6 +25,7 @@ See [docs/migracion-v3.md](docs/migracion-v3.md) for the full migration guide.
 
 ### Added
 
+- `NativeScroll` adds the `scroll-loaded` class to `<html>` once started and removes it on `destroy()`.
 - `NativeScroll#scrollToElement()` and `ScrollPins#toScroll()`.
 - `docs/GUIDE.md`: complete usage guide shipped with the package; `prepare` script so installs from git build `dist/`.
 

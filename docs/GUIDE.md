@@ -192,6 +192,7 @@ Rules:
 3. Anything `position: fixed` (headers, modals, cookie banners) must live **outside** the wrapper. A transformed ancestor makes fixed descendants behave like absolute ones.
 4. Don't set `scroll-behavior: smooth` in CSS (two easings fight).
 5. The constructor sets `position: fixed; top: 0; left: 0; width: 100%; will-change: transform` on the wrapper and restores the previous inline values on `destroy()`. Pass `fixContent: false` if your CSS already does that.
+6. While it runs, `<html>` has the `scroll-loaded` class (added at the end of the constructor, removed by `destroy()`). Use it as a CSS hook: `.scroll-loaded .my-element { … }`.
 
 ### 4.2 Usage
 

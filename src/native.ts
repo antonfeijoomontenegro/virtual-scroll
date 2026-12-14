@@ -36,6 +36,8 @@ export type NativeScrollCallback = (event: NativeScrollEvent) => void
 
 const FRAME_MS = 1000 / 60
 const EPSILON = 0.1
+/** Added to `<html>` while a `NativeScroll` is running, as a CSS hook. */
+const LOADED_CLASS = 'scroll-loaded'
 const FIXED_STYLES = ['position', 'top', 'left', 'width', 'willChange'] as const
 
 /**
@@ -48,6 +50,8 @@ const FIXED_STYLES = ['position', 'top', 'left', 'width', 'willChange'] as const
  * const scroll = new NativeScroll(content, { lerp: 0.1 })
  * scroll.on(({ y }) => sticky.update(y)) // optional: see VirtualSticky
  * ```
+ *
+ * While it runs, `<html>` has the `scroll-loaded` class.
  *
  * It works with the window scroll. Pair it with `VirtualSticky` for sticky
  * elements: call `sticky.update(e.y)` in the callback.
@@ -122,6 +126,8 @@ export class NativeScroll {
             this.#observer = new ResizeObserver(this.#onResize)
             this.#observer.observe(content)
         }
+
+        document.documentElement.classList.add(LOADED_CLASS)
     }
 
     /** Easing factor, in `(0, 1]`. Can be changed at any time. */
@@ -231,7 +237,10 @@ export class NativeScroll {
         this.#start()
     }
 
-    /** Restore the content's styles, remove the spacer and every listener. */
+    /**
+     * Restore the content's styles, remove the spacer, the `scroll-loaded`
+     * class and every listener.
+     */
     destroy(): void {
         if (this.#destroyed) return
         this.#destroyed = true
@@ -241,6 +250,7 @@ export class NativeScroll {
         this.#observer?.disconnect()
         this.#observer = null
         this.#spacer.remove()
+        document.documentElement.classList.remove(LOADED_CLASS)
         this.#content.style.transform = ''
         if (this.#fixed) {
             for (const key of FIXED_STYLES)

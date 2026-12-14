@@ -237,3 +237,14 @@ describe('NativeScroll after destroy()', () => {
         expect(queue).toHaveLength(0)
     })
 })
+
+describe('NativeScroll scroll-loaded class', () => {
+    it('is on <html> only while the scroller is running', () => {
+        const root = document.documentElement
+        expect(root.classList.contains('scroll-loaded')).toBe(false)
+        native = new NativeScroll(content)
+        expect(root.classList.contains('scroll-loaded')).toBe(true)
+        native.destroy()
+        expect(root.classList.contains('scroll-loaded')).toBe(false)
+    })
+})
